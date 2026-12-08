@@ -9,7 +9,7 @@
   // page's relative paths still resolve); and the page named in the address
   // is noted so the intro can step aside for it.
   (function () {
-    var ROUTES = ['wrc', 'organicobello', 'kodak', 'ourworkisneverdone', 'oldnewmensclub', 'stylesmakefights', 'sandiegofc', 'artdivision', 'contact', 'playground'];
+    var ROUTES = ['wrc', 'organicobello', 'kodak', 'ourworkisneverdone', 'oldnewmensclub', 'stylesmakefights', 'sandiegofc', 'artdivision', 'about', 'playground'];
     var l = location, q = new URLSearchParams(l.search).get('p');
     try {
       if (q !== null) history.replaceState(null, '', l.pathname + q.replace(/\/+$/, '') + l.hash);
@@ -17,12 +17,12 @@
     } catch (e) {}
     var seg = l.protocol === 'file:' ? (l.hash.match(/^#\/([^/?#]+)/) || [])[1] : l.pathname.split('/').pop();
     seg = (seg || '').toLowerCase();
-    // The Contact page used to live at /about; old links land on /contact.
-    if (seg === 'about') {
-      seg = 'contact';
+    // The About page was briefly at /contact; old links land on /about.
+    if (seg === 'contact') {
+      seg = 'about';
       try {
-        if (l.protocol === 'file:') history.replaceState(null, '', l.pathname + l.search + l.hash.replace(/^#\/about/i, '#/contact'));
-        else history.replaceState(null, '', l.pathname.replace(/about$/i, 'contact') + l.search + l.hash);
+        if (l.protocol === 'file:') history.replaceState(null, '', l.pathname + l.search + l.hash.replace(/^#\/contact/i, '#/about'));
+        else history.replaceState(null, '', l.pathname.replace(/contact$/i, 'about') + l.search + l.hash);
       } catch (e) {}
     }
     window.__route = ROUTES.indexOf(seg) >= 0 ? seg : '';
@@ -5383,7 +5383,7 @@
   <div class="info">
     <span id="navToggle" class="nav-ask"><span>What do</span> <span>you need?</span></span>
     <nav class="pages">
-      <a href="#" id="aboutLink">Contact</a>
+      <a href="#" id="aboutLink">About</a>
       <a href="#" id="playgroundLink">Playground</a>
     </nav>
     <button class="close" id="headerClose" aria-label="Close">&times;</button>
@@ -10488,7 +10488,7 @@
       const h2 = m.querySelector('h2');
       m.setAttribute('role', 'dialog');
       m.setAttribute('aria-modal', 'true');
-      m.setAttribute('aria-label', h2 ? h2.textContent.trim() : (m.id === 'aboutModal' ? 'Contact' : 'What do you need?'));
+      m.setAttribute('aria-label', h2 ? h2.textContent.trim() : (m.id === 'aboutModal' ? 'About' : 'What do you need?'));
       const scroll = m.querySelector('.gallery-scroll');
       if (scroll) scroll.setAttribute('tabindex', '-1');
       let wasOpen = false;
@@ -10841,7 +10841,7 @@
       stylesmakefights: { modal: 'bookModal3', opener: '[data-opens-book-3]', title: 'Styles Make Fights' },
       sandiegofc: { modal: 'bookModal4', opener: '[data-opens-book-4]', title: 'San Diego Football Club' },
       artdivision: { modal: 'adModal', opener: '[data-opens-ad]', title: 'Art Division' },
-      contact: { modal: 'aboutModal', opener: '#aboutLink', title: 'Contact' },
+      about: { modal: 'aboutModal', opener: '#aboutLink', title: 'About' },
       playground: { title: 'Playground' },
     };
     const byModal = {};
