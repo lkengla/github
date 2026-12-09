@@ -1049,17 +1049,25 @@
     flex-direction: column;
   }
 
+  /* The book's screen stops short of the bottom by --ow-peek, so the
+     headline's first line always shows under it (the head's 96px top
+     padding + one title line + 48px clear), at any window height; the
+     book shrinks to fit what's left. */
+  .ow-intro {
+    --ow-peek: calc(96px + 0.98 * clamp(30px, 3.6vw, 60px) + 48px);
+  }
+
   .ow-book {
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 100vh;
+    min-height: calc(100vh - var(--ow-peek));
     box-sizing: border-box;
     padding: var(--fade-bottom) var(--margin) 0;
   }
 
   .ow-book .book-3d {
-    --book-h: min(calc(82vh - var(--fade-bottom)), 700px);
+    --book-h: min(calc(82vh - var(--fade-bottom)), 700px, calc(100vh - var(--ow-peek) - var(--fade-bottom) - 24px));
     padding: 0;
   }
 
