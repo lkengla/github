@@ -4098,6 +4098,26 @@
     object-position: 50% 30%;
   }
 
+  /* Side by side: the text takes a reading-width column and the photo
+     the rest, so more of the wide photo shows. The photo is at least the
+     screen's height and grows with the text when a short window needs
+     more, so the photo and "What do you need?" always end on one line. */
+  @media (min-width: 1101px) {
+    .about-intro {
+      grid-template-columns: clamp(460px, 34vw, 600px) minmax(0, 1fr);
+    }
+
+    .about-portrait {
+      height: auto;
+      min-height: max(560px, calc(100vh - 160px - var(--about-margin)));
+    }
+
+    .about-portrait img {
+      position: absolute;
+      inset: 0;
+    }
+  }
+
   .about-portrait img.alt {
     position: absolute;
     inset: 0;
