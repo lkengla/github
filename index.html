@@ -680,9 +680,13 @@
   .pg-thumb[data-opens-book-2]:hover img,
   .pg-thumb[data-opens-book-3]:hover img,
   .pg-thumb[data-opens-book-4]:hover img,
-  .pg-thumb[data-opens-ad]:hover img {
+  .pg-thumb[data-opens-ad]:hover img,
+  .pg-thumb[data-opens-cs]:hover img {
     transform: scale(1.02);
   }
+
+  .cs-start { margin-top: 1.4em; }
+  .cs-start a { color: inherit; text-decoration: underline; text-underline-offset: 0.2em; }
 
   .pg-card h3 {
     font-size: 15px;
@@ -1603,6 +1607,74 @@
   }
 
   .pj-hero {
+    padding-top: var(--fade-bottom);
+  }
+
+  /* Central Surveillance's password screen: the page color, one small form */
+  .cs-lock {
+    position: fixed;
+    inset: 0;
+    z-index: 3500;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: rgba(246, 245, 241, 0.94);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+  .cs-lock[hidden] { display: none; }
+  .cs-lock-box {
+    position: relative;
+    width: min(420px, 100%);
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 14px 10px;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .cs-lock-box h3 {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .cs-lock-box p { grid-column: 1 / -1; margin: 0; }
+  .cs-lock-box input {
+    font: inherit;
+    color: var(--ink);
+    background: none;
+    border: 0;
+    border-bottom: 1px solid var(--ink);
+    border-radius: 0;
+    padding: 8px 0;
+    min-width: 0;
+  }
+  .cs-lock-box input:focus { outline: none; }
+  .cs-lock-box button[type=submit] {
+    font: inherit;
+    color: #fff;
+    background: var(--ink);
+    border: 0;
+    padding: 8px 18px;
+    cursor: pointer;
+  }
+  .cs-lock-say { min-height: 1.5em; color: var(--muted); }
+  .cs-lock-close {
+    position: absolute;
+    top: -6px;
+    right: 0;
+    font: 400 24px/1 sans-serif;
+    background: none;
+    border: 0;
+    color: var(--ink);
+    cursor: pointer;
+    padding: 4px;
+  }
+
+  /* Central Surveillance has no hero image: the title clears the header instead */
+  .cs-page .project-head {
     padding-top: var(--fade-bottom);
   }
 
@@ -5808,6 +5880,20 @@
 <section class="playground" id="playground" aria-hidden="true">
   <div class="pg-grid">
     <div class="pg-card">
+      <div class="pg-thumb" data-opens-book-4="true">
+        <img data-src="portfolio projects/SanDiego-Football-Club/web/travel-bus.jpg" alt="San Diego Football Club &mdash; bus wrap mockup">
+      </div>
+      <h3>San Diego Football Club</h3>
+      <span>Branding, Motion, Campaign</span>
+    </div>
+    <div class="pg-card">
+      <div class="pg-thumb" data-opens-ad="true">
+        <img data-src="portfolio projects/ArtDivision/web/freeway-signage.jpg" alt="Art Division &mdash; freeway billboard">
+      </div>
+      <h3>Art Division</h3>
+      <span>Branding, Campaign</span>
+    </div>
+    <div class="pg-card">
       <div class="pg-thumb" data-opens-book-2="true">
         <img data-src="portfolio projects/OldNewMensClub/gallery-web.jpg" alt="Old New Mens Club &mdash; signage installation">
       </div>
@@ -5822,18 +5908,11 @@
       <span>Book Design</span>
     </div>
     <div class="pg-card">
-      <div class="pg-thumb" data-opens-book-4="true">
-        <img data-src="portfolio projects/SanDiego-Football-Club/web/travel-bus.jpg" alt="San Diego Football Club &mdash; bus wrap mockup">
+      <div class="pg-thumb" data-opens-cs="true">
+        <img data-src="portfolio projects/CentralSurveillance/web/thumb.jpg" alt="Central Surveillance &mdash; a face mapped by a recognition mesh, blurred">
       </div>
-      <h3>San Diego Football Club</h3>
-      <span>Branding, Motion, Campaign</span>
-    </div>
-    <div class="pg-card">
-      <div class="pg-thumb" data-opens-ad="true">
-        <img data-src="portfolio projects/ArtDivision/web/freeway-signage.jpg" alt="Art Division &mdash; freeway billboard">
-      </div>
-      <h3>Art Division</h3>
-      <span>Branding, Campaign</span>
+      <h3>Central Surveillance [Ongoing]</h3>
+      <span>Book Design, Creative Coding, Research</span>
     </div>
   </div>
   <div class="book-contact">
@@ -6331,6 +6410,41 @@
       <span>Copyright 2026 Liam Kengla</span>
     </div>
   </div>
+</div>
+
+<div class="book-modal pj-page cs-page" id="csModal" aria-hidden="true">
+  <button class="book-close" id="csClose" aria-label="Close">&times;</button>
+  <div class="gallery-scroll" id="csScroll">
+    <div class="project-head">
+      <h2 class="project-title">Central Surveillance: How the U.S.<br> Became a Surveillance State. A book,<br> and an experience that watches you read.</h2>
+      <div class="project-texts">
+        <div class="pt-description">
+          <h3>Project Description</h3>
+          <p style="max-width: 52ch">We See You Are Enjoying Freedom is the interactive part of my book on how the U.S. became a surveillance state. While you read, it watches you: it tracks your face, takes photos without asking, and decides things about you. Then it shows you your file, erases it, and offers you a postcard of what it kept.</p>
+          <p style="max-width: 52ch">It uses your camera. Nothing is saved or sent anywhere.</p>
+          <p class="cs-start"><a href="we-see-you/">Participate</a></p>
+        </div>
+        <div>
+          <h3>Design</h3><p>Liam Kengla</p>
+        </div>
+      </div>
+    </div>
+    <div class="book-contact">
+      <span>Copyright 2026 Liam Kengla</span>
+    </div>
+  </div>
+</div>
+
+<div class="cs-lock" id="csLock" role="dialog" aria-modal="true" aria-labelledby="csLockTitle" hidden>
+  <form class="cs-lock-box" id="csLockForm" autocomplete="off" novalidate>
+    <button class="cs-lock-close" id="csLockClose" type="button" aria-label="Close">&times;</button>
+    <h3 id="csLockTitle">Central Surveillance</h3>
+    <p>This project is ongoing. Enter the password to see it.</p>
+    <label class="visually-hidden" for="csLockInput">Password</label>
+    <input id="csLockInput" type="password" placeholder="Password" spellcheck="false" autocapitalize="off">
+    <button type="submit">Enter</button>
+    <p class="cs-lock-say" id="csLockSay" role="status"></p>
+  </form>
 </div>
 
 <div class="book-modal pj-page" id="adModal" aria-hidden="true">
@@ -10342,6 +10456,71 @@
     });
   })();
 
+  // Central Surveillance: a static page like Art Division.
+  (function () {
+    const modal = document.getElementById('csModal');
+    const scroll = document.getElementById('csScroll');
+    const carouselControls = document.querySelector('.controls');
+    function openCs() {
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+      scroll.scrollTop = 0;
+      if (carouselControls) carouselControls.style.visibility = 'hidden';
+      if (window.pauseCarouselForModal) window.pauseCarouselForModal();
+    }
+    function closeCs() {
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+      if (carouselControls) carouselControls.style.visibility = '';
+    }
+    // The project is ongoing, so the page asks for a password first. This only
+    // keeps it out of casual view: the page itself is still in the site's code.
+    const lock = document.getElementById('csLock');
+    const input = document.getElementById('csLockInput');
+    const say = document.getElementById('csLockSay');
+    let lastFocus = null;
+    const unlocked = () => sessionStorage.getItem('cs-unlocked') === '1';
+    function showLock() {
+      lastFocus = document.activeElement;
+      say.textContent = '';
+      input.value = '';
+      lock.hidden = false;
+      input.focus();
+    }
+    function hideLock() {
+      lock.hidden = true;
+      if (lastFocus && lastFocus.focus) lastFocus.focus();
+      // came by its address and didn't get in: the router sends them to the Playground
+      window.dispatchEvent(new Event('cs-lock-cancel'));
+    }
+    document.getElementById('csLockForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (input.value.trim().toUpperCase() === 'ATS') {
+        sessionStorage.setItem('cs-unlocked', '1');
+        lock.hidden = true;
+        openCs();
+      } else {
+        say.textContent = 'That\u2019s not it.';
+        input.select();
+      }
+    });
+    document.getElementById('csLockClose').addEventListener('click', hideLock);
+    lock.addEventListener('click', (e) => { if (e.target === lock) hideLock(); });
+    document.addEventListener('keydown', (e) => {
+      if (!lock.hidden && e.key === 'Escape') hideLock();
+    });
+    document.querySelectorAll('[data-opens-cs]').forEach((el) => {
+      el.style.cursor = 'pointer';
+      el.addEventListener('click', () => (unlocked() ? openCs() : showLock()));
+    });
+    document.getElementById('csClose').addEventListener('click', closeCs);
+    document.addEventListener('keydown', (e) => {
+      if (modal.classList.contains('open') && e.key === 'Escape') closeCs();
+    });
+  })();
+
   // Art Division: a static page (images only), so opening and closing is
   // all it needs.
   (function () {
@@ -10382,7 +10561,7 @@
   (function () {
     const SEQUENCES = [
       [['wrcModal', '[data-opens-wrc]'], ['productModal', '[data-opens-products]'], ['bookModal', '[data-opens-book]'], ['kodakModal', '[data-opens-kodak]']],
-      [['bookModal2', '[data-opens-book-2]'], ['bookModal3', '[data-opens-book-3]'], ['bookModal4', '[data-opens-book-4]'], ['adModal', '[data-opens-ad]']],
+      [['bookModal4', '[data-opens-book-4]'], ['adModal', '[data-opens-ad]'], ['bookModal2', '[data-opens-book-2]'], ['bookModal3', '[data-opens-book-3]'], ['csModal', '[data-opens-cs]']],
     ];
 
     function cardInfo(opener) {
@@ -10543,7 +10722,7 @@
   // scroll area, so arrow keys scroll it), keeps Tab inside itself and the
   // header, and hands focus back to whatever opened it when it closes.
   (function () {
-    const OPENERS = '[data-opens-products], [data-opens-wrc], [data-opens-book], [data-opens-book-2], [data-opens-book-3], [data-opens-book-4], [data-opens-ad], [data-opens-kodak]';
+    const OPENERS = '[data-opens-products], [data-opens-wrc], [data-opens-book], [data-opens-book-2], [data-opens-book-3], [data-opens-book-4], [data-opens-ad], [data-opens-cs], [data-opens-kodak]';
     document.querySelectorAll(OPENERS).forEach((el) => {
       const card = el.closest('.card, .pg-card');
       const title = card && card.querySelector('h3');
@@ -10917,6 +11096,7 @@
       oldnewmensclub: { modal: 'bookModal2', opener: '[data-opens-book-2]', title: 'Old New Mens Club' },
       stylesmakefights: { modal: 'bookModal3', opener: '[data-opens-book-3]', title: 'Styles Make Fights' },
       sandiegofc: { modal: 'bookModal4', opener: '[data-opens-book-4]', title: 'San Diego Football Club' },
+      centralsurveillance: { modal: 'csModal', opener: '[data-opens-cs]', title: 'Central Surveillance' },
       artdivision: { modal: 'adModal', opener: '[data-opens-ad]', title: 'Art Division' },
       about: { modal: 'aboutModal', opener: '#aboutLink', title: 'About' },
       playground: { title: 'Playground' },
@@ -11008,6 +11188,15 @@
       go(slug);
     });
     if (local) window.addEventListener('hashchange', () => { if (!history.state) go(routeInUrl()); });
+
+    // Central Surveillance's password screen closed without the password:
+    // if the address named that page, it names the Playground instead.
+    window.addEventListener('cs-lock-cancel', () => {
+      const st = history.state || {};
+      if (('route' in st ? st.route : routeInUrl()) !== 'centralsurveillance' || current() === 'centralsurveillance') return;
+      try { history.replaceState({ route: 'playground', from: st.from === undefined ? '' : st.from }, '', urlFor('playground')); } catch (e) {}
+      go('playground');
+    });
 
     // Arriving: home is the first entry, so Back from a linked page lands on
     // the homepage rather than leaving the site.

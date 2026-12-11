@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>We See You Are Enjoying Freedom</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<video id="cam" playsinline muted aria-hidden="true"></video>
+
+<main id="read" data-stage="ask">
+  <h1 class="vh">We See You Are Enjoying Freedom</h1>
+  <section id="ask">
+    <p class="vh" id="askfull" aria-live="polite"></p>
+    <p id="asktext" aria-hidden="true"></p>
+    <div class="answers" id="askanswers"><button>YES</button><button>NO</button></div>
+    <p id="askreply" role="status"></p>
+    <div id="tell" aria-hidden="true"></div>
+  </section>
+  <header class="cover" id="home">
+    <div class="intro">
+      <div class="photos"><div id="slots" aria-hidden="true"></div><div id="strip"></div></div>
+      <dl id="meta"></dl>
+    </div>
+    <div class="face">
+      <canvas id="homeface" width="900" height="1000" role="img" aria-label="Your face, live, with your eyes and mouth being tracked"></canvas>
+      <p id="searching">LOOKING FOR YOU</p>
+    </div>
+    <div class="reading">
+      <div class="parts">
+        <figure><canvas id="eyeA" width="240" height="160"></canvas><figcaption>LEFT EYE</figcaption></figure>
+        <figure><canvas id="eyeB" width="240" height="160"></canvas><figcaption>RIGHT EYE</figcaption></figure>
+        <figure><canvas id="lips" width="240" height="160"></canvas><figcaption>MOUTH</figcaption></figure>
+      </div>
+      <ol id="persona"></ol>
+      <a class="go" href="#origins">KEEP GOING</a>
+    </div>
+    <div id="scan">
+      <p><span id="scantext">LOOKING FOR YOU</span><span id="scannum">0%</span></p>
+      <div id="bar" role="progressbar" aria-label="Scanning your face" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+    </div>
+    <p class="side">COOPERATION IS APPRECIATED</p>
+  </header>
+
+  <section class="part green" id="origins">
+    <h2>ORIGINS</h2>
+    <div class="term">
+      <h3>PANOPTICON</h3>
+      <p>AN 18TH-CENTURY PRISON DESIGN WITH A CIRCULAR STRUCTURE AND CENTRAL WATCHTOWER, ALLOWING GUARDS TO OBSERVE INMATES UNSEEN. ITS DESIGN ENCOURAGES SELF-REGULATION THROUGH THE UNCERTAINTY OF CONSTANT SURVEILLANCE.</p>
+    </div>
+    <img src="img/control-room.jpg" alt="Two operators at a desk facing a wall of surveillance monitors">
+    <blockquote><span>“WILL WE FEEL EXPOSED UNDER...</span><span>...THE GAZE OF THE CENTRAL TOWER?”</span></blockquote>
+    <div class="question" data-q="hide">
+      <p>DO YOU HAVE SOMETHING TO HIDE?</p>
+      <div class="answers"><button>YES</button><button>NO</button></div>
+      <p class="thanks" role="status"></p>
+    </div>
+  </section>
+
+  <section class="part red flip">
+    <h2>EXPANSION</h2>
+    <div class="term">
+      <h3>BEHAVIORAL TRACKING</h3>
+      <p>THE MONITORING AND RECORDING OF AN INDIVIDUAL’S ONLINE ACTIVITIES, INCLUDING CLICKS, SEARCHES, BROWSING HISTORY, AND INTERACTIONS.</p>
+    </div>
+    <img src="img/data-center.jpg" alt="A data center spread across a valley below mountains, tinted red">
+    <blockquote><span>“THESE TECHNOLOGIES DO NOT MERELY OBSERVE PRIVATE LIFE;</span><span>THEY REORGANIZE IT...”</span></blockquote>
+    <div class="question" data-q="trade">
+      <p>WOULD YOU TRADE PRIVACY FOR PROTECTION?</p>
+      <div class="answers"><button>YES</button><button>NO</button></div>
+      <p class="thanks" role="status"></p>
+    </div>
+  </section>
+
+  <section class="part blue tall">
+    <h2>CONSEQUENCES</h2>
+    <div class="term">
+      <h3>PRIVACY PARADOX</h3>
+      <p>THE CONTRADICTION BETWEEN EXPRESSING CONCERN FOR PRIVACY WHILE WILLINGLY SHARING PERSONAL INFORMATION IN EXCHANGE FOR CONVENIENCE, ACCESS TO SERVICES, PERSONALIZED EXPERIENCES, OR OTHER PERCEIVED BENEFITS.</p>
+    </div>
+    <img src="img/walker.jpg" alt="A lone figure walking across an empty plain under a dark sky">
+    <blockquote><span>“...EVEN WHERE PARTICIPANTS KNOW</span><span>IT IS ARTIFICIAL AND NOBODY</span><span>IS ACTUALLY WATCHING...”</span></blockquote>
+    <div class="question" data-q="silence">
+      <p>HAVE YOU EVER STAYED QUIET BECAUSE SOMEONE MIGHT BE WATCHING?</p>
+      <div class="answers"><button>YES</button><button>NO</button></div>
+      <p class="thanks" role="status"></p>
+    </div>
+  </section>
+
+  <footer class="turn"><button id="turn" class="big">TURN THE PAGE</button></footer>
+</main>
+
+<main id="file" hidden>
+  <section class="mirror">
+    <div class="frame"><canvas id="live" width="960" height="720" role="img" aria-label="Live camera view with your face shown in thermal color"></canvas><p id="nosignal" hidden>NO CAMERA SIGNAL. YOUR BEHAVIOR WAS STILL RECORDED.</p></div>
+    <div class="id">
+      <h2 tabindex="-1" id="seen"><span>WE</span><span>KEPT</span><span>WATCHING.</span></h2>
+      <dl id="facts"></dl>
+    </div>
+  </section>
+  <section id="shots-wrap"><h2>YOU WERE NOT ASKED</h2><div id="shots"></div></section>
+  <section><h2>WHAT WE DECIDED</h2><ol id="claims"></ol></section>
+  <section><h2>EVERYTHING YOU DID</h2><ol id="log"></ol></section>
+  <footer class="turn"><button id="delete" class="big">DELETE MY FILE</button></footer>
+</main>
+
+<main id="deid" hidden>
+  <h2 tabindex="-1">DE-IDENTIFIED</h2>
+  <div class="dots"><canvas id="dots" width="960" height="1200" role="img" aria-label="Numbered points mapping the shape of your face, with the photo removed"></canvas></div>
+  <div class="after">
+    <p id="left" class="lead"></p>
+    <p>“SOME COMPANIES DID NOT FULLY DELETE DATA IN RESPONSE TO USER REQUESTS, INSTEAD DE-IDENTIFYING THE INFORMATION TO REMOVE PERSONAL IDENTIFIERS.”</p>
+    <p>FEDERAL TRADE COMMISSION REPORT 09/2024</p>
+    <button id="erase" class="big">ERASE WHAT’S LEFT</button>
+  </div>
+</main>
+
+<main id="end" hidden>
+  <h2 tabindex="-1"><span>NOW IT’S</span><span>GONE.</span></h2>
+  <div class="after">
+    <p id="truth"></p>
+    <p>THE CONFIDENCE SCORES WERE MADE UP. SO WERE THE CONCLUSIONS. ONLY THE WATCHING WAS REAL.</p>
+    <p>NOTHING WAS SAVED OR SENT ANYWHERE. THE CAMERA IS OFF.</p>
+    <p>NO ONE ASKED FOR YOUR PERMISSION. THAT WAS THE POINT.</p>
+    <button id="next" class="big">NEXT PERSON</button>
+  </div>
+</main>
+
+<main id="post" hidden>
+  <h2 tabindex="-1"><span>WE KEPT</span><span>ONE THING.</span></h2>
+  <div class="print"><canvas id="card" width="1200" height="1800" role="img" aria-label="A 4 by 6 inch postcard made from your photos and your file"></canvas></div>
+  <form id="mail" class="after" novalidate>
+    <p class="lead">A POSTCARD OF YOU. WANT IT?</p>
+    <p id="mailwhy">GIVE US YOUR EMAIL ADDRESS AND WE’LL SEND IT TO YOU. OR DON’T, AND IT’S ERASED WITH EVERYTHING ELSE.</p>
+    <p class="label" id="wordsname">WORDS</p>
+    <div class="answers pick" id="words" role="group" aria-labelledby="wordsname">
+      <button type="button" data-pick="kept" aria-pressed="true">WE KEPT WATCHING.</button>
+      <button type="button" data-pick="asked" aria-pressed="false">YOU WERE NOT ASKED.</button>
+      <button type="button" data-pick="coop" aria-pressed="false">COOPERATION IS APPRECIATED</button>
+      <button type="button" data-pick="saved" aria-pressed="false">NOTHING WAS SAVED.</button>
+    </div>
+    <p class="label" id="lookname">PHOTOS</p>
+    <div class="answers pick" id="looks" role="group" aria-labelledby="lookname">
+      <button type="button" data-pick="negative" aria-pressed="true">NEGATIVE</button>
+      <button type="button" data-pick="bw" aria-pressed="false">BLACK AND WHITE</button>
+      <button type="button" data-pick="thermal" aria-pressed="false">THERMAL</button>
+      <button type="button" data-pick="face" aria-pressed="false">THERMAL FACE</button>
+    </div>
+    <p class="label" id="papername">PAPER</p>
+    <div class="answers pick" id="paper" role="group" aria-labelledby="papername">
+      <button type="button" data-pick="white" aria-pressed="true" style="--sw:#fff">WHITE</button>
+      <button type="button" data-pick="black" aria-pressed="false" style="--sw:#000">BLACK</button>
+      <button type="button" data-pick="green" aria-pressed="false" style="--sw:var(--green)">GREEN</button>
+      <button type="button" data-pick="red" aria-pressed="false" style="--sw:var(--red)">RED</button>
+      <button type="button" data-pick="blue" aria-pressed="false" style="--sw:var(--blue)">BLUE</button>
+    </div>
+    <label for="mailto" id="mailtoname">EMAIL ADDRESS</label>
+    <input id="mailto" type="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="YOU@EXAMPLE.COM" required>
+    <div class="pair">
+      <button id="send" class="big" type="submit">SEND IT TO ME</button>
+      <button id="done" class="big" type="button">NEXT PERSON</button>
+    </div>
+    <p id="mailsay" role="status"></p>
+  </form>
+</main>
+
+<pre id="debug" hidden></pre>
+<script type="module" src="app.js"></script>
+</body>
+</html>
