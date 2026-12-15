@@ -1271,7 +1271,7 @@ const DPI = 300, SHEET = [8.5 * DPI, 11 * DPI], BLEED = 0.25 * DPI;
 const back = new Image();
 let backReady = false;
 back.onload = () => { backReady = true; };
-back.src = 'img/card-back.jpg';   // Liam's back design: 4.5 x 6.5 in with bleed (1350 x 1950 px), or 4 x 6 in (1200 x 1800)
+back.src = 'img/card-back.jpg';   // portrait, 4 x 6 in (1200 x 1800 px), or 4.5 x 6.5 in with bleed (1350 x 1950)
 
 function sheet(side) {
   const cv = document.createElement('canvas');
@@ -1285,9 +1285,10 @@ function sheet(side) {
     c.drawImage(CARD, x, y);
   } else if (backReady) {
     // with bleed if the file has it, otherwise its edge color carries into the bleed
+    // Liam's back (img/card-back.jpg): 4 x 6 at 300 dpi, turned to portrait; its white runs into the bleed
     const withBleed = Math.abs(back.naturalWidth / back.naturalHeight - 4.5 / 6.5) < 0.01;
-    c.drawImage(back, x - BLEED, y - BLEED, TW + 2 * BLEED, TH + 2 * BLEED);
-    if (!withBleed) c.drawImage(back, x, y, TW, TH);   // a 4 x 6 file sits exactly on the trim
+    if (withBleed) c.drawImage(back, x - BLEED, y - BLEED, TW + 2 * BLEED, TH + 2 * BLEED);
+    else c.drawImage(back, x, y, TW, TH);
   } else {
     // stand-in until the back design is added
     c.fillStyle = paper; c.fillRect(x - BLEED, y - BLEED, TW + 2 * BLEED, TH + 2 * BLEED);
