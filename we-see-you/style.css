@@ -55,6 +55,8 @@ button:disabled:not([aria-pressed=true]){opacity:.3}
 #camon{font:500 20px/1 var(--mono);padding:24px 28px}
 #ask.gate #askanswers{display:none}
 #ask:not(.open) #askreply{transform:translateY(-86px)}
+/* the camera question sits high, clear of the browser's permission pop-up in the middle */
+#ask.gate{padding-top:12svh}
 
 /* the message before the scan */
 #ask.telling{padding-top:0;align-content:center}
@@ -125,10 +127,14 @@ blockquote span+span{padding-left:14%}
 .flip h2{grid-column:1/5}.flip .term{grid-column:5/7}.flip img{grid-column:3/7}
 .flip blockquote{grid-column:1/5}.flip .question{grid-column:3/7}
 .tall img{grid-column:3/7;grid-row:2}.tall blockquote{grid-column:1/5;grid-row:3}
-/* full bleed, edge to edge */
-.part .bleed{grid-column:1/-1!important;width:calc(100% + 2*var(--m));max-width:none;margin-inline:calc(-1*var(--m))}
 .tall .question{grid-column:2/6}
 .turn{padding:16vh var(--m) 20vh;display:flex;justify-content:flex-end}
+#read>.turn{justify-content:center}
+/* a quote in three call-and-answer pairs, each answer stepped in */
+.steps span{text-wrap:balance}
+.steps span:nth-child(odd){padding-left:0}
+.steps span:nth-child(even){padding-left:22%}
+.steps span:nth-child(3),.steps span:nth-child(5){margin-top:.45em}
 
 /* the file */
 #file>section{padding:0 var(--m) 18vh}
@@ -245,6 +251,7 @@ a.big:hover{--c:var(--accent);color:var(--accent)}
   #meta{grid-template-columns:auto 1fr auto 1fr}
   .photos{align-self:center}
   #ask{padding-top:30svh}
+  .steps span:nth-child(even){padding-left:10%}
 
   /* the file: photos alternate one by one */
   /* the file: heading, then a big live view, then the numbers under it */
