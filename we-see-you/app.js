@@ -3,7 +3,8 @@
 // that can leave is the postcard, when someone types their own email address and presses send.
 
 const SETTINGS = {
-  answerTime: 10000,      // opening questions move on without an answer after this long (ms)
+  answerTime: 12000,      // opening questions move on without an answer after this long (ms)
+  answerNudges: [4000, 8000],  // "ANSWER THE QUESTION." shows at these times, then again
   scanTime: 10000,        // how long the loading bar takes while they face the screen
   savePhotoEvery: 5000,   // photos on the left side of the homepage
   maxPhotos: 18,          // photos for the file; one more is taken at the reveal
@@ -18,6 +19,11 @@ const SETTINGS = {
 };
 
 const $ = (s) => document.querySelector(s);
+// SHOW: running on Liam's computer (localhost) for the grad show: camera pre-allowed, postcards emailed, NEXT PERSON resets.
+// Anywhere else (the website) it's one visitor on their own device, who has to allow the camera.
+const SHOW = ['localhost', '127.0.0.1'].includes(location.hostname);
+const PHONE = matchMedia('(pointer: coarse)').matches;
+const DEVICE = PHONE ? 'PHONE' : 'COMPUTER', TAP = PHONE ? 'TAP' : 'CLICK';
 const video = $('#cam');
 const screens = ['read', 'file', 'deid', 'end', 'post'];
 
@@ -182,11 +188,12 @@ function capture(kind, why, force = false) {
   c.translate(400, 0); c.scale(-1, 1);
   c.drawImage(video, x, y, w, h, 0, 0, 400, 500);
 
+  const ring = pts && oval.map((i) => [1 - (pts[i].x * vw - x) / w, (pts[i].y * vh - y) / h]);
   shots.push({
-    kind, why, t: stamp(now), raw, neg: negative(raw, c),
+    kind, why, t: stamp(now), raw, neg: negative(raw, c), ring,
     points: pts && contour.map((i) => [1 - (pts[i].x * vw - x) / w, (pts[i].y * vh - y) / h]),
-    ring: pts && oval.map((i) => [1 - (pts[i].x * vw - x) / w, (pts[i].y * vh - y) / h]),
   });
+  addToGhost(raw, ring);
 }
 
 /* ---------- image treatments ---------- */
@@ -311,6 +318,11 @@ const small2d = small.getContext('2d', { willReadFrequently: true });
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let homeVisible = true, view = null, metaAt = 0, light = 0, lightAt = 0;
 new IntersectionObserver(([e]) => { homeVisible = e.isIntersecting; }).observe($('#home'));
+// on a phone the live face is taller (3:4) than on a computer (9:10)
+const NARROW = matchMedia('(max-width: 900px)');
+const fitFace = () => { homeface.height = NARROW.matches ? 1200 : 1000; view = null; };
+fitFace();
+NARROW.addEventListener('change', fitFace);
 
 // Room light only: skips the area around the face, so it isn't reading anyone's skin.
 function roomLight(now) {
@@ -422,7 +434,7 @@ function drawHome() {
   look();
 
   // the frame follows their face
-  const W = 900, H = 1000, vw = video.videoWidth, vh = video.videoHeight, full = Math.min(vh, vw / 0.9);
+  const W = homeface.width, H = homeface.height, vw = video.videoWidth, vh = video.videoHeight, full = Math.min(vh, vw / (W / H));
   let goal = { x: vw / 2, y: vh / 2, h: full };
   if (face) {
     const top = face[10], chin = face[152];
@@ -432,7 +444,7 @@ function drawHome() {
   view ||= { ...goal };
   const ease = calm.matches ? 1 : 0.12;
   for (const k of ['x', 'y', 'h']) view[k] += (goal[k] - view[k]) * ease;
-  const h = view.h, w = h * 0.9;
+  const h = view.h, w = h * W / H;
   const x = Math.max(0, Math.min(vw - w, view.x - w / 2)), y = Math.max(0, Math.min(vh - h, view.y - h / 2));
   const at = (p) => [(1 - (p.x * vw - x) / w) * W, (p.y * vh - y) / h * H];
   const c = home2d, age = face ? now - foundAt : 0, scanning = stage === 'scan';
@@ -531,6 +543,7 @@ async function runOpening() {
   const box = $('#ask'), asking = () => stage === 'ask' && !wiped;
   let byKeyboard = false;
   await wait(700);
+  if (!SHOW && !(await cameraGate())) return;
   for (const q of OPENING) {
     if (!asking()) return;
     $('#askreply').textContent = '';
@@ -549,7 +562,8 @@ async function runOpening() {
       const timer = setInterval(() => {
         if (!asking()) finish(null);
         if (face) waited += 200;
-        if (waited === SETTINGS.answerTime / 2) $('#askreply').textContent = 'ANSWER THE QUESTION.';
+        const nudge = SETTINGS.answerNudges.indexOf(waited);
+        if (nudge >= 0) $('#askreply').append(el(nudge ? 'b' : 'span', 'ANSWER THE QUESTION.'));
         if (waited >= SETTINGS.answerTime) finish('none');
       }, 200);
       function finish(v) { clearInterval(timer); answerOpening = null; done(v); }
@@ -583,6 +597,52 @@ async function runOpening() {
   }
   await wait(1400);
   if (asking()) setStage('scan');
+}
+
+// Website only: nothing here works without the camera, so ask for it before the questions.
+const typeAsk = async (text, keep) => {
+  $('#askfull').textContent = text;
+  for (let i = calm.matches ? text.length : 1; i <= text.length; i++) {
+    if (!keep()) return;
+    $('#asktext').textContent = text.slice(0, i);
+    await wait(45);
+  }
+};
+let refused = 0;
+$('#camon').addEventListener('click', () => { sessionStorage.removeItem('wait'); startCamera(); });
+
+async function cameraGate() {
+  const waiting = () => stage === 'ask' && !wiped && !cameraLive();
+  const from = performance.now();
+  let said = '', failedBefore = false;
+  $('#ask').classList.add('gate');
+  while (waiting()) {
+    const st = cameraState, failed = st.startsWith('failed') || st === 'ended';
+    if (failed && !failedBefore) refused++;
+    failedBefore = failed;
+    let text = `THIS ONLY WORKS IF WE CAN SEE YOU. ${TAP} ALLOW.`, button = '';
+    if (st === 'unsupported') text = 'THIS BROWSER WON’T SHARE ITS CAMERA. OPEN THIS PAGE IN SAFARI OR CHROME.';
+    else if (failed && refused > 1) { text = 'YOUR BROWSER IS BLOCKING THE CAMERA. ALLOW IT IN THIS SITE’S SETTINGS, THEN RELOAD THE PAGE.'; button = 'TRY AGAIN'; }
+    else if (failed) { text = 'WE CAN’T SEE YOU. THIS ONLY WORKS WITH YOUR CAMERA ON.'; button = 'TRY AGAIN'; }
+    else if (st === 'off') { text = 'THIS ONLY WORKS IF WE CAN SEE YOU.'; button = 'TURN ON MY CAMERA'; }
+    $('#camon').hidden = !button;
+    if (button) $('#camon').textContent = button;
+    if (text !== said) { said = text; await typeAsk(text, waiting); }
+    await wait(200);
+  }
+  $('#camon').hidden = true;
+  $('#ask').classList.remove('gate');
+  if (stage !== 'ask' || wiped) return false;
+  if (!said) return true;   // it was already allowed
+  const took = secs(performance.now() - from);
+  note(refused ? `REFUSED THE CAMERA, THEN ALLOWED IT (${took} SECONDS)` : `ALLOWED THE CAMERA (${took} SECONDS)`);
+  pending.push(refused
+    ? { claim: 'GIVES IN EVENTUALLY', evidence: 'REFUSED THE CAMERA, THEN ALLOWED IT', score: 96.8 }
+    : { claim: 'GRANTS ACCESS EASILY', evidence: `ALLOWED THE CAMERA IN ${took} SECONDS`, score: 97.4 });
+  $('#asktext').textContent = '';
+  $('#askreply').textContent = 'COOPERATION IS APPRECIATED.';
+  await wait(1800);
+  return stage === 'ask' && !wiped;
 }
 
 function setStage(name) {
@@ -664,7 +724,9 @@ function savePhoto(now) {
   const fig = el('figure', undefined, 'new');
   fig.append(cv, el('figcaption', stamp(now)));
   $('#strip').append(fig);
-  tiles.push({ fig, cv, t: stamp(now), ring: oval.map((i) => [1 - (face[i].x * vw - x) / w, (face[i].y * vh - y) / h]) });
+  const ring = oval.map((i) => [1 - (face[i].x * vw - x) / w, (face[i].y * vh - y) / h]);
+  tiles.push({ fig, cv, t: stamp(now), ring });
+  addToGhost(cv, ring);
   saved++;
 }
 
@@ -820,7 +882,7 @@ function decide() {
   if (stats.smiles) add('DOES NOT TAKE THIS SERIOUSLY', `MOUTH CORNERS ROSE ${plural(stats.smiles, 'TIME')}`, 83.7);
   if (stats.left) add('DIVIDED LOYALTY', `LEFT THE PAGE ${plural(stats.left, 'TIME')}`, 90.2);
   if (stats.back) add('CHECKING OUR WORK', `SCROLLED BACK UP ${plural(stats.back, 'TIME')}`, 87.3);
-  if (stats.still) add('PLANNING SOMETHING', `STOPPED USING THE COMPUTER FOR ${SETTINGS.stillTime / 1000} SECONDS, ${plural(stats.still, 'TIME')}`, 84.6);
+  if (stats.still) add('PLANNING SOMETHING', `STOPPED USING THE ${DEVICE} FOR ${SETTINGS.stillTime / 1000} SECONDS, ${plural(stats.still, 'TIME')}`, 84.6);
   return out;
 }
 
@@ -888,6 +950,56 @@ $('#turn').addEventListener('click', () => {
   }, 1400);
 });
 
+/* ---------- every photo, laid over each other ---------- */
+
+// Each photo is lined up by the outline of the face and added to a running average, so the postcard
+// can show all of them as one. Like the photos, it only exists in this tab's memory.
+const GW = 480, GH = 600, ghostTmp = document.createElement('canvas');
+ghostTmp.width = GW; ghostTmp.height = GH;
+const ghostCtx = ghostTmp.getContext('2d', { willReadFrequently: true });
+let ghost = null;
+
+function addToGhost(src, ring) {
+  if (!ring?.length || wiped) return;
+  const xs = ring.map(([u]) => u * src.width), ys = ring.map(([, v]) => v * src.height);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  if (y1 - y0 < 10) return;
+  const k = GH * 0.7 / (y1 - y0), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  ghost ||= { sum: new Float32Array(GW * GH), weight: new Float32Array(GW * GH), ring: ring.map(() => [0, 0]), n: 0 };
+  ghostCtx.setTransform(1, 0, 0, 1, 0, 0);
+  ghostCtx.clearRect(0, 0, GW, GH);
+  ghostCtx.setTransform(k, 0, 0, k, GW / 2 - cx * k, GH / 2 - cy * k);
+  ghostCtx.drawImage(src, 0, 0);
+  const d = ghostCtx.getImageData(0, 0, GW, GH).data;
+  for (let i = 0; i < ghost.sum.length; i++) {
+    const a = d[i * 4 + 3] / 255;
+    ghost.sum[i] += (d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11) * a;
+    ghost.weight[i] += a;
+  }
+  ring.forEach(([u, v], i) => {
+    ghost.ring[i][0] += (GW / 2 + (u * src.width - cx) * k) / GW;
+    ghost.ring[i][1] += (GH / 2 + (v * src.height - cy) * k) / GH;
+  });
+  ghost.n++;
+}
+
+// the average as a picture (edges no photo reached get the average gray)
+function ghostPicture() {
+  if (!ghost?.n) return null;
+  const c = document.createElement('canvas');
+  c.width = GW; c.height = GH;
+  const ctx = c.getContext('2d'), img = ctx.createImageData(GW, GH);
+  let total = 0, count = 0;
+  for (let i = 0; i < ghost.sum.length; i++) if (ghost.weight[i] > 0.5) { total += ghost.sum[i] / ghost.weight[i]; count++; }
+  const mean = count ? total / count : 128;
+  for (let i = 0; i < ghost.sum.length; i++) {
+    const w = ghost.weight[i], v = w > 0.5 ? ghost.sum[i] / w : mean;
+    img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  return { src: c, ring: ghost.ring.map(([u, v]) => [u / ghost.n, v / ghost.n]), n: ghost.n };
+}
+
 /* ---------- the postcard ---------- */
 
 // 4x6 inches at 300 dpi. When they delete their file, everything the postcard
@@ -904,8 +1016,9 @@ const WORDS = {
   coop: ['COOPERATION', 'IS APPRECIATED'],  // along the edge of the first page
   saved: ['NOTHING', 'WAS SAVED.'],         // the ending, now printed on what was kept
 };
+if (!SHOW) WORDS.asked = ['YOU LET', 'US IN.'];   // on the website they did allow the camera
 const PAPER = { white: ['#fff', '#000'], black: ['#000', '#fff'], green: ['--green', '#fff'], red: ['--red', '#fff'], blue: ['--blue', '#fff'] };
-const chosen = { words: 'kept', looks: 'negative', paper: 'white' };
+const chosen = { words: 'kept', shows: 'six', looks: 'negative', paper: 'white' };
 const cssVar = (v) => (v.startsWith('--') ? getComputedStyle(document.documentElement).getPropertyValue(v).trim() : v);
 function setPick(group, value) {
   chosen[group] = value;
@@ -937,19 +1050,30 @@ function keepCard(watched) {
   const pick = [...spread(did, 6), ...spread(routine, Math.max(0, 6 - Math.min(6, did.length)))]
     .sort((a, b) => a.ms - b.ms)
     .map((p) => ({ ...p, src: copyCanvas(p.src) }));
+  const mapped = shots.filter((s) => s.points);
   card = {
     photos: pick, subject: subjectId(), watched,
+    all: ghostPicture(), dots: mapped.at(-1)?.points || null, total: saved + shots.length,
     rows: [['WATCHED FOR', watched], ['PHOTOS TAKEN', String(saved + shots.length)],
       ['BLINKS COUNTED', String(stats.blinks ?? 0)], ['LOOKED AWAY', plural(stats.away ?? 0, 'TIME')]],
     claims: decide().sort((a, b) => b.score - a.score).slice(0, 3),
   };
   const keys = Object.keys(WORDS);
   setPick('words', keys[Math.floor(Math.random() * keys.length)]);
-  setPick('looks', 'negative'); setPick('paper', 'white');
+  setPick('looks', 'negative'); setPick('paper', 'white'); setPick('shows', 'six');
+  document.querySelector('#shows [data-pick=all]').disabled = !card.all;
+  document.querySelector('#shows [data-pick=deid]').disabled = !card.dots;
+  showLooks();
+}
+
+// the photo looks don't apply to the de-identified face
+function showLooks() {
+  $('#lookname').hidden = $('#looks').hidden = chosen.shows === 'deid';
 }
 
 function dropCard() {
   card?.photos.forEach((p) => { p.src.width = p.src.height = 0; });
+  if (card?.all) card.all.src.width = card.all.src.height = 0;
   card = null; blank(CARD);
 }
 
@@ -1042,9 +1166,43 @@ function drawCard() {
   c.font = mono(500, 16); c.fillText('FIRST SEEN, UNIVERSAL TIME', W - M, M + 70);
   c.textAlign = 'left';
 
-  // photos, 3 x 2, in the order they were taken
-  const top = 372, gap = 16, tw = (W - 2 * M - 2 * gap) / 3, th = tw * 1.25;
-  card.photos.forEach((p, i) => {
+  // photos, 3 x 2, in the order they were taken; or one picture with words beside it
+  const top = 372, gap = 16, tw = (W - 2 * M - 2 * gap) / 3, th = tw * 1.25, areaH = 2 * th + gap;
+  const one = chosen.shows === 'all' ? card.all : chosen.shows === 'deid' ? card.dots : null;
+  const label = (text, x, y, maxW) => {
+    c.font = mono(500, 16);
+    const lw = c.measureText(text).width + 14;
+    c.fillStyle = ink; c.fillRect(x, y - 26, Math.min(lw, maxW), 26);
+    c.fillStyle = paper; c.fillText(text, x + 7, y - 8);
+    c.fillStyle = ink;
+  };
+  let gx0 = M - 12, gx1 = W - M + 12;
+  if (one) {
+    const iw = areaH * 0.8, tx = M + iw + 44, txw = W - M - tx;
+    let words, small;
+    if (chosen.shows === 'all') {
+      lookTile(c, one, M, top, iw, areaH, chosen.looks);
+      label(`${plural(one.n, 'PHOTO')} COMBINED`, M, top + areaH, iw);
+      words = one.n === 1 ? 'THE ONLY PHOTO WE TOOK OF YOU.' : 'EVERY PHOTO WE TOOK OF YOU, LAID OVER EACH OTHER.';
+      small = `${plural(one.n, 'PHOTO')}, ONE FACE`;
+    } else {
+      // the shape of their face from the last photo, with the photo removed (as on the DE-IDENTIFIED page)
+      c.fillStyle = ink; c.font = mono(500, 15);
+      one.forEach(([u, v], i) => {
+        const px = M + u * iw, py = top + v * areaH;
+        if (px < M || px > M + iw || py < top || py > top + areaH) return;
+        c.fillRect(px - 3, py - 3, 6, 6);
+        if (i % 3 === 0) c.fillText(String(i + 1), px + 5, py - 4);
+      });
+      label('DE-IDENTIFIED', M, top + areaH, iw);
+      words = 'YOUR PHOTOS ARE GONE. THE SHAPE OF YOUR FACE IS STILL HERE.';
+      small = `${one.length} POINTS, NO NAME NEEDED`;
+    }
+    c.fillStyle = ink; c.font = '400 46px Plot, monospace';
+    const after = wrap(c, words, tx, top + 40, txw, 48);
+    c.font = mono(700, 18); c.fillText(small, tx, after + 10);
+    gx1 = M + iw + 12;
+  } else card.photos.forEach((p, i) => {
     const x = M + (i % 3) * (tw + gap), y = top + Math.floor(i / 3) * (th + gap);
     lookTile(c, p, x, y, tw, th, chosen.looks);
     c.font = mono(500, 16);
@@ -1053,12 +1211,12 @@ function drawCard() {
     c.fillStyle = paper; c.fillText(p.label, x + 7, y + th - 8);
     c.fillStyle = ink;
   });
-  if (!card.photos.length) {
+  if (!one && !card.photos.length) {
     c.font = '400 54px Plot, monospace';
     wrap(c, 'NO PHOTOS. WE STILL KNOW WHAT YOU DID.', M, top + 300, W - 2 * M, 60);
   }
   // corner brackets around the photos, from the book
-  const gx0 = M - 12, gy0 = top - 12, gx1 = W - M + 12, gy1 = top + 2 * th + gap + 12, k = 34;
+  const gy0 = top - 12, gy1 = top + areaH + 12, k = 34;
   c.lineWidth = 3; c.strokeStyle = ink; c.beginPath();
   for (const [x, y, dx, dy] of [[gx0, gy0, k, k], [gx1, gy0, -k, k], [gx0, gy1, k, -k], [gx1, gy1, -k, -k]]) {
     c.moveTo(x + dx, y); c.lineTo(x, y); c.lineTo(x, y + dy);
@@ -1090,38 +1248,67 @@ function drawCard() {
   c.font = mono(500, 18);
   c.fillText('WE SEE YOU ARE ENJOYING FREEDOM', M, H - M - 12);
   c.textAlign = 'right'; c.fillText('LIAMKENGLA.COM', W - M, H - M - 12); c.textAlign = 'left';
+  // a phone's share sheet has to open straight from the tap, so the file is made ahead of time
+  cardFile = null;
+  if (PHONE && !SHOW) {
+    const made = chosen.shows + chosen.looks + chosen.paper + chosen.words;
+    CARD.toBlob((b) => { if (b && card && made === chosen.shows + chosen.looks + chosen.paper + chosen.words) cardFile = new File([b], cardName(), { type: 'image/jpeg' }); }, 'image/jpeg', 0.9);
+  }
+}
+let cardFile = null;
+const cardName = () => ({ six: 'we-kept-watching', all: 'all-of-you-as-one', deid: 'de-identified' })[chosen.shows] + '.jpg';
+
+// "02:31.4" as words: "2 MINUTES"
+function howLong(t) {
+  const ms = stampMs(t || '00:00.0'), m = Math.round(ms / 60000);
+  return ms < 60000 ? plural(Math.max(1, Math.round(ms / 1000)), 'SECOND') : plural(Math.max(1, m), 'MINUTE');
 }
 
 async function showCard() {
   show('post');
+  $('#mailhead').textContent = `YOU GAVE THIS AWAY IN ${howLong(card.watched)}. THE COMPANIES YOU USE HAVE YEARS OF IT.`;
   await Promise.all(['400 132px Plot', '500 20px Basier', '700 20px Basier'].map((f) => document.fonts.load(f).catch(() => {})));
   drawCard();
 }
 
 document.querySelectorAll('#mail .pick button').forEach((b) => b.addEventListener('click', () => {
   setPick(b.parentElement.id, b.dataset.pick);
+  showLooks();
   drawCard();
 }));
 
 // Emailing needs the little server on Liam's computer (serve.py). Anywhere else, such as
 // the website, there is no sender yet, so the postcard is saved to their computer instead.
-const CAN_MAIL = ['localhost', '127.0.0.1'].includes(location.hostname);
-if (!CAN_MAIL) {
+const CAN_MAIL = SHOW;
+if (!SHOW) {
+  // the website: one visitor, alone, who allowed the camera themselves
   $('#mailwhy').textContent = 'TAKE IT WITH YOU. OR DON’T, AND IT’S ERASED WITH EVERYTHING ELSE.';
   $('#mailtoname').hidden = $('#mailto').hidden = true;
-  $('#send').textContent = 'SAVE IT';
+  $('#send').textContent = PHONE ? 'SAVE IT' : 'DOWNLOAD IT';
+  $('#shotshead').textContent = 'YOU LET US IN.';
+  $('#askedpick').textContent = 'YOU LET US IN.';
+  $('#permission').textContent = `YOU GAVE US PERMISSION WITH ONE ${TAP}. THAT WAS THE POINT.`;
+  $('#next').textContent = 'ONE MORE THING';
+  $('#done').textContent = 'START OVER';
+  $('#back').hidden = false;
 }
 
 $('#mail').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!CAN_MAIL) {
+    const done = () => { $('#mailsay').textContent = `SAVED. THAT COPY IS ON YOUR ${DEVICE} NOW, SO IT’S YOURS. THANK YOU FOR YOUR COOPERATION.`; };
+    // phones: the share sheet, so it can go to Photos
+    if (cardFile && navigator.canShare?.({ files: [cardFile] })) {
+      navigator.share({ files: [cardFile] }).then(done, () => {});
+      return;
+    }
     CARD.toBlob((blob) => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'we-kept-watching.jpg';
+      a.download = cardName();
       document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      $('#mailsay').textContent = 'SAVED. THAT COPY IS ON YOUR COMPUTER NOW, SO IT’S YOURS. THANK YOU FOR YOUR COOPERATION.';
+      done();
     }, 'image/jpeg', 0.9);
     return;
   }
@@ -1156,7 +1343,8 @@ function dropPhotos() {
   });
   $('#shots').replaceChildren();
   dropStrip();
-  [live, work, heat, small, ...homeCanvases].forEach(blank);
+  if (ghost) { ghost.sum.fill(0); ghost = null; }
+  [live, work, heat, small, ghostTmp, ...homeCanvases].forEach(blank);
 }
 
 function wipe() {
@@ -1186,9 +1374,12 @@ $('#delete').addEventListener('click', () => {
 
 $('#erase').addEventListener('click', () => {
   wipe();
-  $('#truth').textContent = photoCount
-    ? `THIS PAGE USED THE CAMERA WITHOUT ASKING YOU AND TOOK ${plural(photoCount, 'PHOTO')}. THEY ONLY EXISTED IN THIS PAGE’S MEMORY, ON THIS COMPUTER.`
-    : 'THIS PAGE RECORDED WHAT YOU DID WITHOUT ASKING YOU. IT TOOK NO PHOTOS. THE RECORD ONLY EXISTED IN THIS PAGE’S MEMORY, ON THIS COMPUTER.';
+  const where = SHOW ? 'ON THIS COMPUTER' : `ON YOUR ${DEVICE}`;
+  $('#truth').textContent = !SHOW && photoCount
+    ? `YOU LET THIS PAGE USE YOUR CAMERA, AND IT TOOK ${plural(photoCount, 'PHOTO')}. THEY ONLY EXISTED IN THIS PAGE’S MEMORY, ${where}.`
+    : photoCount
+    ? `THIS PAGE USED THE CAMERA WITHOUT ASKING YOU AND TOOK ${plural(photoCount, 'PHOTO')}. THEY ONLY EXISTED IN THIS PAGE’S MEMORY, ${where}.`
+    : `THIS PAGE RECORDED WHAT YOU DID${SHOW ? ' WITHOUT ASKING YOU' : ''}. IT TOOK NO PHOTOS. THE RECORD ONLY EXISTED IN THIS PAGE’S MEMORY, ${where}.`;
   show('end');
 });
 
@@ -1200,7 +1391,8 @@ function restart(wait) {
 }
 // before the reset: the postcard, if there's one to show
 $('#next').addEventListener('click', () => (card ? showCard() : restart(true)));
-$('#done').addEventListener('click', () => restart(true));
+// at the show the camera waits for the next person; on the website they're starting over themselves
+$('#done').addEventListener('click', () => restart(SHOW));
 
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -1223,7 +1415,7 @@ setInterval(() => {
   const quiet = performance.now() - lastInput;
   if (phase === 'read' && !wasStill && quiet > SETTINGS.stillTime && face) {
     wasStill = true; stats.still++; note('WENT STILL');
-    capture('WENT STILL', 'YOU STOPPED USING THE COMPUTER.');
+    capture('WENT STILL', `YOU STOPPED USING THE ${DEVICE}.`);
   }
   // on the first screens, someone watching without touching anything still counts as activity
   const idle = phase === 'read' ? performance.now() - Math.max(lastInput, faceAt) : quiet;
