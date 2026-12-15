@@ -1031,13 +1031,51 @@ const CARD = $('#card');
 let card = null, mailedTo = '';
 // what the visitor picks: the words on top (every line is one the piece already says to them),
 // how the photos look, and the paper. The words start on a different line for each person.
-const WORDS = {
-  watched: ['YOU WERE', 'WATCHED.'],
-  asked: ['YOU WERE', 'NOT ASKED.'],        // the show: the camera was already on
-  coop: ['COOPERATION', 'IS APPRECIATED'],  // along the edge of the first page
-  hide: ['NOTHING', 'TO HIDE?'],            // the first question while scrolling
+// Headlines: short, ominous, and big on the card. Each prediction about them has one;
+// the card offers the ones that match their file, plus the plainest one.
+const WORDS = { watched: ['YOU WERE', 'WATCHED.'] };
+const HEADLINES = {
+  'HIDING SOMETHING': ['WHAT ARE', 'YOU HIDING?'], 'CONCEALING INFORMATION': ['WHAT ARE', 'YOU HIDING?'],
+  'MASKING A REACTION': ['NICE', 'SMILE.'], 'DOES NOT TAKE THIS SERIOUSLY': ['SMILE', 'MORE.'],
+  'ABOUT TO TALK': ['GO ON,', 'SAY IT.'], 'DID NOT EXPECT THIS': ['WHY SO', 'SURPRISED?'],
+  'DISAGREES WITH THIS PAGE': ['YOU SEEM', 'UPSET.'], 'LOOKING FOR AN EXIT': ['GOING', 'SOMEWHERE?'],
+  'QUESTIONS AUTHORITY': ['CURIOUS?', 'DON’T BE.'], 'WANTS TO BE SEEN': ['KEEP', 'LOOKING.'],
+  'TOO INTERESTED': ['TOO', 'CLOSE.'], 'EXCESSIVELY CURIOUS': ['TOO', 'CLOSE.'],
+  'KEEPING A SAFE DISTANCE': ['COME', 'CLOSER.'], 'PREFERS THE DARK': ['LIGHTS', 'ON.'],
+  'NOWHERE TO HIDE': ['NOWHERE', 'TO HIDE.'], 'NERVOUS WHEN WATCHED': ['YOU SEEM', 'NERVOUS.'],
+  'TRAINED NOT TO REACT': ['STAY', 'CALM.'], 'FALSE SENSE OF SECURITY': ['FEEL', 'SECURE?'],
+  'HAS A REASON TO BE AFRAID': ['YOU SEEM', 'WORRIED.'], 'REFUSED TO ANSWER': ['SILENCE', 'IS NOTED.'],
+  'NO WITNESSES': ['ARE YOU', 'ALONE?'], 'PROTECTING SOMEONE': ['ARE YOU', 'ALONE?'],
+  'HAS ACCOMPLICES': ['WHO’S', 'WITH YOU?'], 'OVERCONFIDENT': ['ARE YOU', 'SURE?'],
+  'WILL NOT NOTICE US': ['DON’T', 'LOOK UP.'], 'PRETENDING NOT TO NOTICE': ['YOU', 'NOTICED.'],
+  'GIVES IN EVENTUALLY': ['YOU GAVE', 'IN.'], 'GRANTS ACCESS EASILY': ['THAT WAS', 'EASY.'],
+  'IDEAL SUBJECT': ['GOOD', 'SUBJECT.'], 'IN DENIAL': ['DENY', 'EVERYTHING.'], 'INCONSISTENT': ['WHICH', 'IS IT?'],
+  'UNUSUALLY CERTAIN OF INNOCENCE': ['NOTHING', 'TO HIDE?'], 'RESISTANT TO QUESTIONING': ['JUST', 'ANSWER.'],
+  'ANSWERS WITHOUT THINKING': ['DON’T', 'THINK.'], 'UNCOOPERATIVE': ['JUST', 'COOPERATE.'],
+  'WILL ACCEPT MORE': ['ALWAYS', 'SAY YES.'], 'OPPOSED TO PROTECTION': ['SAFETY', 'FIRST?'],
+  'ALREADY SELF-CENSORING': ['CAREFUL', 'NOW.'], 'NOT YET DETERRED': ['NOT', 'YET.'],
+  'AVOIDS OBSERVATION': ['EYES', 'UP.'], 'EASY TO MONITOR': ['EASY', 'TO WATCH.'],
+  'DIVIDED LOYALTY': ['WHERE', 'DID YOU GO?'], 'CHECKING OUR WORK': ['LOST', 'SOMETHING?'],
 };
-if (!SHOW) WORDS.asked = ['YOU AGREED', 'TO THIS.'];   // on the website they did allow the camera
+// the four headline buttons: theirs first (from the card's claims, then the rest of the file), then the plain one
+function fillHeadlines(claims) {
+  for (const k of Object.keys(WORDS)) if (k !== 'watched') delete WORDS[k];
+  const seen = new Set(), mine = [];
+  for (const c of claims) {
+    const h = HEADLINES[c.claim];
+    if (h && !seen.has(h.join(' ')) && mine.length < 3) { seen.add(h.join(' ')); mine.push(h); }
+  }
+  const buttons = [...document.querySelectorAll('#words button')];
+  mine.forEach((h, i) => { WORDS['h' + i] = h; });
+  const keys = [...mine.map((_, i) => 'h' + i), 'watched'];
+  buttons.forEach((b, i) => {
+    b.hidden = i >= keys.length;
+    if (b.hidden) return;
+    b.dataset.pick = keys[i];
+    b.textContent = WORDS[keys[i]].join(' ');
+  });
+  return keys[0];
+}
 const PAPER = { white: ['#fff', '#000'], black: ['#000', '#fff'], green: ['--green', '#fff'], red: ['--red', '#fff'], blue: ['--blue', '#fff'] };
 const chosen = { words: 'watched', shows: 'six', looks: 'negative', paper: 'white', format: 'jpg' };
 const cssVar = (v) => (v.startsWith('--') ? getComputedStyle(document.documentElement).getPropertyValue(v).trim() : v);
@@ -1079,8 +1117,7 @@ function keepCard(watched) {
       ['BLINKS COUNTED', String(stats.blinks ?? 0)], ['LOOKED AWAY', plural(stats.away ?? 0, 'TIME')]],
     claims: decide().sort((a, b) => (b.asked ? 1 : 0) - (a.asked ? 1 : 0) || b.score - a.score).slice(0, 3),
   };
-  const keys = Object.keys(WORDS);
-  setPick('words', keys[Math.floor(Math.random() * keys.length)]);
+  setPick('words', fillHeadlines([...card.claims, ...decide().sort((a, b) => b.score - a.score)]));
   setPick('looks', 'negative'); setPick('paper', 'white'); setPick('shows', 'six');
   document.querySelector('#shows [data-pick=all]').disabled = !card.all;
   document.querySelector('#shows [data-pick=deid]').disabled = !card.dots;
@@ -1182,19 +1219,27 @@ function drawCard() {
   c.fillText(l1, M - 6, M + 102);
   c.fillText(l2, M - 6, M + 102 + Math.round(size * 0.977));
   c.textAlign = 'right';
-  c.font = mono(700, 20); c.fillText('SUBJECT', W - M, M + 16);
-  c.font = mono(500, 20); c.fillText(card.subject, W - M, M + 44);
-  c.font = mono(500, 16); c.fillText('FIRST SEEN,', W - M, M + 70); c.fillText('UNIVERSAL TIME', W - M, M + 92);
+  // no type smaller than 6 pt printed: 25 px on this 300 dpi card
+  c.font = mono(700, 25); c.fillText('SUBJECT', W - M, M + 20);
+  c.font = mono(500, 25); c.fillText(card.subject, W - M, M + 52);
+  c.fillText('FIRST SEEN,', W - M, M + 84); c.fillText('UNIVERSAL TIME', W - M, M + 114);
   c.textAlign = 'left';
 
   // photos, 3 x 2, in the order they were taken; or one picture with words beside it
-  const top = 372, gap = 16, tw = (W - 2 * M - 2 * gap) / 3, th = tw * 1.25, areaH = 2 * th + gap;
+  const top = 372, gap = 16, tw = (W - 2 * M - 2 * gap) / 3, th = tw * 1.12, areaH = 2 * th + gap;
   const one = chosen.shows === 'all' ? card.all : chosen.shows === 'deid' ? card.dots : null;
+  // a dark tab with words, along the bottom of a picture; too long for one line, it takes two
   const label = (text, x, y, maxW) => {
-    c.font = mono(500, 16);
-    const lw = c.measureText(text).width + 14;
-    c.fillStyle = ink; c.fillRect(x, y - 26, Math.min(lw, maxW), 26);
-    c.fillStyle = paper; c.fillText(text, x + 7, y - 8);
+    c.font = mono(500, 25);
+    let lines = [text];
+    if (c.measureText(text).width + 16 > maxW) {
+      const cut = text.lastIndexOf(' ');
+      lines = [text.slice(0, cut), text.slice(cut + 1)];
+    }
+    const lw = Math.max(...lines.map((l) => c.measureText(l).width)) + 16, lh = 30;
+    c.fillStyle = ink; c.fillRect(x, y - lines.length * lh - 6, Math.min(lw, maxW), lines.length * lh + 6);
+    c.fillStyle = paper;
+    lines.forEach((l, i) => c.fillText(l, x + 8, y - (lines.length - 1 - i) * lh - 9));
     c.fillStyle = ink;
   };
   let gx0 = M - 12, gx1 = W - M + 12;
@@ -1208,12 +1253,12 @@ function drawCard() {
       small = `${plural(one.n, 'PHOTO')}, ONE FACE`;
     } else {
       // the shape of their face from the last photo, with the photo removed (as on the DE-IDENTIFIED page)
-      c.fillStyle = ink; c.font = mono(500, 15);
+      c.fillStyle = ink; c.font = mono(500, 25);
       one.forEach(([u, v], i) => {
         const px = M + u * iw, py = top + v * areaH;
         if (px < M || px > M + iw || py < top || py > top + areaH) return;
         c.fillRect(px - 3, py - 3, 6, 6);
-        if (i % 3 === 0) c.fillText(String(i + 1), px + 5, py - 4);
+        if (i % 6 === 0) c.fillText(String(i + 1), px + 5, py - 4);
       });
       label('DE-IDENTIFIED', M, top + areaH, iw);
       words = 'YOUR PHOTOS ARE GONE. THE SHAPE OF YOUR FACE IS STILL HERE.';
@@ -1221,16 +1266,12 @@ function drawCard() {
     }
     c.fillStyle = ink; c.font = '400 46px Plot, monospace';
     const after = wrap(c, words, tx, top + 40, txw, 48);
-    c.font = mono(700, 18); c.fillText(small, tx, after + 10);
+    c.font = mono(700, 25); c.fillText(small, tx, after + 14);
     gx1 = M + iw + 12;
   } else card.photos.forEach((p, i) => {
     const x = M + (i % 3) * (tw + gap), y = top + Math.floor(i / 3) * (th + gap);
     lookTile(c, p, x, y, tw, th, chosen.looks);
-    c.font = mono(500, 16);
-    const lw = c.measureText(p.label).width + 14;
-    c.fillStyle = ink; c.fillRect(x, y + th - 26, Math.min(lw, tw), 26);
-    c.fillStyle = paper; c.fillText(p.label, x + 7, y + th - 8);
-    c.fillStyle = ink;
+    label(p.label, x, y + th, tw);
   });
   if (!one && !card.photos.length) {
     c.font = '400 54px Plot, monospace';
@@ -1245,30 +1286,32 @@ function drawCard() {
   c.stroke();
 
   // the numbers, all measured
-  let y = gy1 + 70;
-  for (const [label, value] of card.rows) {
-    c.font = mono(700, 18); c.fillText(label, M, y);
-    c.font = mono(500, 26); c.fillText(value, M, y + 32);
-    y += 82;
+  let y = gy1 + 66;
+  for (const [name, value] of card.rows) {
+    c.font = mono(700, 25); c.fillText(name, M, y);
+    c.font = mono(500, 30); c.fillText(value, M, y + 36);
+    y += 84;
   }
 
   // what we decided: the three surest claims
   const X = 520, CW = W - M - X;
   let cy = gy1 + 70;
-  c.font = mono(700, 18); c.fillText('WHAT THE MODEL DECIDED', X, cy);
-  cy += 50;
+  c.font = mono(700, 25); c.fillText('WHAT THE MODEL DECIDED', X, cy);
+  cy += 52;
   for (const claim of card.claims) {
     c.fillStyle = blue; c.font = '400 40px Plot, monospace';
     cy = wrap(c, claim.claim, X, cy, CW, 40);
-    c.fillStyle = ink; c.font = mono(500, 18);
-    c.fillText(`${claim.score.toFixed(1)}% CONFIDENCE`, X, cy - 8);
-    cy += 48;
+    c.fillStyle = ink; c.font = mono(500, 25);
+    c.fillText(`${claim.score.toFixed(1)}% CONFIDENCE`, X, cy - 4);
+    cy += 50;
   }
 
-  c.fillRect(M, H - M - 52, W - 2 * M, 2);
-  c.font = mono(500, 18);
-  c.fillText('CENTRAL SURVEILLANCE: HOW THE U.S. BECAME A SURVEILLANCE STATE', M, H - M - 12);
-  c.textAlign = 'right'; c.fillText('LIAMKENGLA.COM', W - M, H - M - 12); c.textAlign = 'left';
+  // the book on two lines, the address on the last
+  c.fillRect(M, H - M - 82, W - 2 * M, 2);
+  c.font = mono(500, 25);
+  c.fillText('CENTRAL SURVEILLANCE: HOW THE U.S.', M, H - M - 40);
+  c.fillText('BECAME A SURVEILLANCE STATE', M, H - M - 8);
+  c.textAlign = 'right'; c.fillText('LIAMKENGLA.COM', W - M, H - M - 8); c.textAlign = 'left';
   prepareFile();
 }
 
@@ -1307,7 +1350,7 @@ function sheet(side) {
     c.fillStyle = paper; c.fillRect(x - BLEED, y - BLEED, TW + 2 * BLEED, TH + 2 * BLEED);
     c.fillStyle = ink; c.font = '400 76px Plot, "Basier Square Mono", monospace';
     ['CENTRAL', 'SURVEILLANCE'].forEach((l, i) => c.fillText(l, x + 72, y + 160 + i * 76));
-    c.font = '500 22px Basier, Menlo, monospace';
+    c.font = '500 25px Basier, Menlo, monospace';
     c.fillText('HOW THE U.S. BECAME A SURVEILLANCE STATE', x + 72, y + 290);
     c.fillText('LIAMKENGLA.COM', x + 72, y + TH - 84);
   }
@@ -1409,7 +1452,6 @@ if (!SHOW) {
   $('#shotshead').textContent = 'YOU AGREED TO THIS.';
   $('#shotssub').hidden = false;
   $('#shotssub').textContent = 'EVERY “ALLOW.” EVERY “I AGREE.” EVERY TERMS AND CONDITIONS YOU SCROLLED PAST WITHOUT READING. THIS IS WHAT YOU HANDED OVER.';
-  $('#askedpick').textContent = 'YOU AGREED TO THIS.';
   $('#done').textContent = 'START OVER';
   $('#back').hidden = false;
 }
