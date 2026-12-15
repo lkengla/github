@@ -454,7 +454,7 @@ function drawHome() {
   c.restore();
 
   // cuts between camera, thermal and negative every 4 seconds once it has locked on
-  const look3 = !face || calm.matches || scanning || now - Math.max(foundAt, liveAt) < 5000 ? 0
+  const look3 = !face || scanning || now - Math.max(foundAt, liveAt) < 5000 ? 0
     : Math.floor((now - Math.max(foundAt, liveAt) - 1000) / 4000) % 3;
   const img = c.getImageData(0, 0, W, H), d = img.data, out = new Uint32Array(d.buffer), tone = LOOKS[look3];
   for (let i = 0, j = 0; j < out.length; i += 4, j++) out[j] = tone[(d[i] * 77 + d[i + 1] * 151 + d[i + 2] * 28) >> 8];
@@ -548,7 +548,7 @@ async function runOpening() {
     if (!asking()) return;
     $('#askreply').textContent = '';
     $('#askfull').textContent = q.text;
-    for (let i = calm.matches ? q.text.length : 1; i <= q.text.length && asking(); i++) {
+    for (let i = 1; i <= q.text.length && asking(); i++) {   // types even with Reduce Motion on: it's the piece
       $('#asktext').textContent = q.text.slice(0, i);
       await wait(55);
     }
@@ -588,7 +588,7 @@ async function runOpening() {
     const p = el('p', '', gap ? 'gap' : undefined);
     gap = false;
     $('#tell').append(p);
-    for (let i = calm.matches ? line.length : 1; i <= line.length; i++) {
+    for (let i = 1; i <= line.length; i++) {
       if (!asking()) return;
       p.textContent = line.slice(0, i);
       await wait(40);
@@ -600,14 +600,8 @@ async function runOpening() {
 }
 
 // Website only: nothing here works without the camera, so ask for it before the questions.
-const typeAsk = async (text, keep) => {
-  $('#askfull').textContent = text;
-  for (let i = calm.matches ? text.length : 1; i <= text.length; i++) {
-    if (!keep()) return;
-    $('#asktext').textContent = text.slice(0, i);
-    await wait(45);
-  }
-};
+// shown all at once, not typed, so it doesn't hold anyone up
+const typeAsk = async (text) => { $('#askfull').textContent = $('#asktext').textContent = text; };
 let refused = 0;
 $('#camon').addEventListener('click', () => { sessionStorage.removeItem('wait'); startCamera(); });
 
@@ -851,12 +845,20 @@ document.querySelectorAll('.question').forEach((box) => {
 
 // Claims come only from what someone did, never from what they look like.
 function decide() {
+  // what they answered while scrolling comes first, and leads the postcard
+  const asked = [], said = (claim, evidence, score) => asked.push({ claim, evidence, score, asked: true });
   const out = [...persona, ...pending].map((p) => ({ ...p })), add = (claim, evidence, score) => out.push({ claim, evidence, score });
   const { hide, trade, silence } = answers;
+  const yes = [hide, trade, silence].filter((a) => a?.value === 'YES').length, n = [hide, trade, silence].filter(Boolean).length;
+  if (n === 3) {
+    yes === 3 ? said('IDEAL SUBJECT', 'SAID YES TO ALL THREE QUESTIONS', 99.6)
+      : yes === 0 ? said('IN DENIAL', 'SAID NO TO ALL THREE QUESTIONS', 98.9)
+      : said('INCONSISTENT', `SAID YES TO ${yes} OF 3 QUESTIONS`, 97.9);
+  }
   if (hide) {
     hide.value === 'YES'
-      ? add('CONCEALING INFORMATION', `ANSWERED YES TO “${hide.text}”`, 98.2)
-      : add('UNUSUALLY CERTAIN OF INNOCENCE', `ANSWERED NO TO “${hide.text}”`, 94.7);
+      ? said('CONCEALING INFORMATION', `ANSWERED YES TO “${hide.text}”`, 98.2)
+      : said('UNUSUALLY CERTAIN OF INNOCENCE', `ANSWERED NO TO “${hide.text}”`, 94.7);
   }
   const all = Object.values(answers);
   if (all.length) {
@@ -868,13 +870,13 @@ function decide() {
   if (all.length < 3) add('UNCOOPERATIVE', `LEFT ${plural(3 - all.length, 'QUESTION')} UNANSWERED`, 99.1);
   if (trade) {
     trade.value === 'YES'
-      ? add('WILL ACCEPT MORE', `ANSWERED YES TO “${trade.text}”`, 97.6)
-      : add('OPPOSED TO PROTECTION', `ANSWERED NO TO “${trade.text}”`, 96.3);
+      ? said('WILL ACCEPT MORE', `ANSWERED YES TO “${trade.text}”`, 97.6)
+      : said('OPPOSED TO PROTECTION', `ANSWERED NO TO “${trade.text}”`, 96.3);
   }
   if (silence) {
     silence.value === 'YES'
-      ? add('ALREADY SELF-CENSORING', `ANSWERED YES TO “${silence.text}”`, 99.4)
-      : add('NOT YET DETERRED', `ANSWERED NO TO “${silence.text}”`, 92.8);
+      ? said('ALREADY SELF-CENSORING', `ANSWERED YES TO “${silence.text}”`, 99.4)
+      : said('NOT YET DETERRED', `ANSWERED NO TO “${silence.text}”`, 92.8);
   }
   if (stats.away) add('AVOIDS OBSERVATION', `TURNED AWAY FROM THE SCREEN ${plural(stats.away, 'TIME')}`, 88.5);
   else if (faceAt) add('EASY TO MONITOR', 'NEVER TURNED AWAY FROM THE SCREEN', 95.0);
@@ -883,7 +885,7 @@ function decide() {
   if (stats.left) add('DIVIDED LOYALTY', `LEFT THE PAGE ${plural(stats.left, 'TIME')}`, 90.2);
   if (stats.back) add('CHECKING OUR WORK', `SCROLLED BACK UP ${plural(stats.back, 'TIME')}`, 87.3);
   if (stats.still) add('PLANNING SOMETHING', `STOPPED USING THE ${DEVICE} FOR ${SETTINGS.stillTime / 1000} SECONDS, ${plural(stats.still, 'TIME')}`, 84.6);
-  return out;
+  return [...asked, ...out];
 }
 
 function el(tag, text, cls) {
@@ -922,7 +924,7 @@ function facts(watched) {
 
 $('#turn').addEventListener('click', () => {
   if (phase !== 'read') return;
-  note('TURNED THE PAGE');
+  note('PRESSED CONTINUE');
   const watched = stamp();
   watchedFor = watched;
   show('file');
@@ -1056,7 +1058,7 @@ function keepCard(watched) {
     all: ghostPicture(), dots: mapped.at(-1)?.points || null, total: saved + shots.length,
     rows: [['WATCHED FOR', watched], ['PHOTOS TAKEN', String(saved + shots.length)],
       ['BLINKS COUNTED', String(stats.blinks ?? 0)], ['LOOKED AWAY', plural(stats.away ?? 0, 'TIME')]],
-    claims: decide().sort((a, b) => b.score - a.score).slice(0, 3),
+    claims: decide().sort((a, b) => (b.asked ? 1 : 0) - (a.asked ? 1 : 0) || b.score - a.score).slice(0, 3),
   };
   const keys = Object.keys(WORDS);
   setPick('words', keys[Math.floor(Math.random() * keys.length)]);
