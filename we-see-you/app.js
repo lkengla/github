@@ -7,7 +7,7 @@ const SETTINGS = {
   answerNudges: [4000, 8000],  // "ANSWER THE QUESTION." shows at these times, then again
   scanTime: 10000,        // how long the loading bar takes while they face the screen
   savePhotoEvery: 5000,   // photos on the left side of the homepage
-  maxPhotos: 18,          // photos for the file; one more is taken at the reveal
+  maxPhotos: 14,          // photos for the file; one more is taken at the reveal, 15 in all
   photoGap: 2500,         // shortest time between any two photos (ms)
   repeatGap: 12000,       // shortest time before the same trigger fires again
   lookAway: 0.17,         // how far the head turns before it counts
@@ -545,6 +545,25 @@ document.querySelectorAll('#askanswers button').forEach((b) => b.addEventListene
   answerOpening?.(b.textContent, e.detail === 0);
 }));
 
+// Types one line into a box. The last two words never split, so no word is left alone
+// on a line (on a phone, 'PASS THROUGH.' drops down together); the untyped rest is laid
+// out but invisible, so a word never jumps to the next line halfway through typing.
+// Types even with Reduce Motion on: it's the piece. False if it was stopped.
+async function typeLine(box, line, gap, going) {
+  const p = el('p', '', gap ? 'gap' : undefined);
+  const text = line.replace(/ (\S+)$/, '\u00a0$1');
+  const typed = el('span'), rest = el('span', text, 'rest');
+  p.append(typed, rest);
+  box.append(p);
+  for (let i = 1; i <= text.length; i++) {
+    if (!going()) return false;
+    typed.textContent = text.slice(0, i);
+    rest.textContent = text.slice(i);
+    await wait(40);
+  }
+  return true;
+}
+
 async function runOpening() {
   const box = $('#ask'), asking = () => stage === 'ask' && !wiped;
   let byKeyboard = false;
@@ -580,7 +599,7 @@ async function runOpening() {
     const [reply, claim, score] = q[value];
     const did = value === 'none' ? 'DID NOT ANSWER' : `ANSWERED ${value} TO`;
     pending.push({ claim, evidence: `${did} “${q.text}”`, score });
-    note(`${did} “${q.text}” (${secs(performance.now() - from)} SECONDS)`);
+    note(`${did} “${q.text}” [${secs(performance.now() - from)} SECONDS]`);
     if (value !== 'none') capture('ANSWERED', `YOU SAID ${value}. ${q.text}`);
     $('#askreply').textContent = reply;
     await wait(1800);
@@ -591,14 +610,8 @@ async function runOpening() {
   let gap = false;
   for (const line of MESSAGE) {
     if (!line) { gap = true; await wait(500); continue; }
-    const p = el('p', '', gap ? 'gap' : undefined);
+    if (!(await typeLine($('#tell'), line, gap, asking))) return;
     gap = false;
-    $('#tell').append(p);
-    for (let i = 1; i <= line.length; i++) {
-      if (!asking()) return;
-      p.textContent = line.slice(0, i);
-      await wait(40);
-    }
     await wait(650);
   }
   await wait(1400);
@@ -635,7 +648,7 @@ async function cameraGate() {
   if (stage !== 'ask' || wiped) return false;
   if (!said) return true;   // it was already allowed
   const took = secs(performance.now() - from);
-  note(refused ? `REFUSED THE CAMERA, THEN ALLOWED IT (${took} SECONDS)` : `ALLOWED THE CAMERA (${took} SECONDS)`);
+  note(refused ? `REFUSED THE CAMERA, THEN ALLOWED IT [${took} SECONDS]` : `ALLOWED THE CAMERA [${took} SECONDS]`);
   pending.push(refused
     ? { claim: 'GIVES IN EVENTUALLY', evidence: 'REFUSED THE CAMERA, THEN ALLOWED IT', score: 96.8 }
     : { claim: 'GRANTS ACCESS EASILY', evidence: `ALLOWED THE CAMERA IN ${took} SECONDS`, score: 97.4 });
@@ -1309,7 +1322,7 @@ function sheet(side) {
   if (side === 'front') {
     // all of this is on the paper that gets trimmed away
     c.fillStyle = '#000'; c.textAlign = 'center'; c.font = '500 34px Basier, Menlo, monospace';
-    c.fillText('PRINT AT ACTUAL SIZE (100%) ON 8.5 × 11 IN, BOTH SIDES, FLIP ON LONG EDGE.', SW / 2, 330);
+    c.fillText('PRINT AT ACTUAL SIZE [100%] ON 8.5 × 11 IN, BOTH SIDES, FLIP ON LONG EDGE.', SW / 2, 330);
     c.fillText('THEN TRIM ALONG THE CROP MARKS TO CUT AWAY THE BLEED.', SW / 2, 380);
     c.font = '700 34px Basier, Menlo, monospace';
     c.fillText('THANK YOU FOR YOUR PARTICIPATION :)', SW / 2, SH - 380);
@@ -1372,7 +1385,7 @@ function howLong(t) {
 
 async function showCard() {
   show('post');
-  $('#mailhead').textContent = `YOU GAVE ALL OF THIS AWAY IN ${howLong(card.watched)}. THE COMPANIES YOU USE HAVE YEARS OF IT.`;
+  $('#mailhead').textContent = 'YOUR PHOTOS, YOUR FACE AND YOUR FILE WERE ERASED. THIS PROFILE IS WHAT’S LEFT.';
   await Promise.all(['400 132px Plot', '500 20px Basier', '700 20px Basier'].map((f) => document.fonts.load(f).catch(() => {})));
   drawCard();
 }
@@ -1386,7 +1399,7 @@ document.querySelectorAll('#mail .pick button').forEach((b) => b.addEventListene
 // Emailing needs the little server on Liam's computer (serve.py). Anywhere else, such as
 // the website, there is no sender yet, so the postcard is saved to their computer instead.
 const CAN_MAIL = SHOW;
-function sendLabel() { return `${PHONE ? 'SAVE' : 'DOWNLOAD'} YOUR PROFILE${chosen.format === 'pdf' ? ' (PDF)' : ''}`; }
+function sendLabel() { return `${PHONE ? 'SAVE' : 'DOWNLOAD'} YOUR PROFILE${chosen.format === 'pdf' ? ' [PDF]' : ''}`; }
 if (!SHOW) {
   // the website: one visitor, alone, who allowed the camera themselves
   $('#mailwhy').textContent = 'TAKE IT WITH YOU. OR DON’T, AND IT’S ERASED WITH EVERYTHING ELSE.';
@@ -1397,11 +1410,6 @@ if (!SHOW) {
   $('#shotssub').hidden = false;
   $('#shotssub').textContent = 'EVERY “ALLOW.” EVERY “I AGREE.” EVERY TERMS AND CONDITIONS YOU SCROLLED PAST WITHOUT READING. THIS IS WHAT YOU HANDED OVER.';
   $('#askedpick').textContent = 'YOU AGREED TO THIS.';
-  $('#truth').classList.add('lead');
-  $('#everyday').hidden = false; $('#saved').hidden = true;
-  $('#everyday').textContent = `EVERY DAY, ONE ${TAP} GIVES APPS AND SERVICES FULL ACCESS TO YOUR CAMERA AND PHOTOS, YOUR LOCATION, YOUR CONTACTS, YOUR MICROPHONE, YOUR FACE AND FINGERPRINTS, YOUR HEART RATE, YOUR SLEEP.`;
-  $('#permission').textContent = `IT’S STORED, SHARED AND SOLD, AND IT ISN’T ERASED WHEN YOU LEAVE. THAT’S THE POINT. JUST ONE ${TAP}.`;
-  $('#next').textContent = 'ONE MORE THING';
   $('#done').textContent = 'START OVER';
   $('#back').hidden = false;
 }
@@ -1409,7 +1417,7 @@ if (!SHOW) {
 $('#mail').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!CAN_MAIL) {
-    const done = () => { $('#mailsay').textContent = `SAVED. THAT COPY IS ON YOUR ${DEVICE} NOW, SO IT’S YOURS. THANK YOU FOR YOUR COOPERATION.`; };
+    const done = () => { $('#mailsay').textContent = `SAVED. THAT COPY IS ON YOUR ${DEVICE} NOW, SO IT’S YOURS.`; };
     // phones: the share sheet, so it can go to Photos or Files
     const ready = cardFile && cardFileKey === choiceKey() ? cardFile : null;
     if (PHONE && ready && navigator.canShare?.({ files: [ready] })) {
@@ -1438,7 +1446,7 @@ $('#mail').addEventListener('submit', async (e) => {
   } catch {}
   if (res?.ok) {
     mailedTo = to;
-    say(`SENT TO ${to.toUpperCase()}. THAT COPY HAS LEFT THIS COMPUTER, SO IT’S YOURS NOW. THANK YOU FOR YOUR COOPERATION.`);
+    say(`SENT TO ${to.toUpperCase()}. THAT COPY HAS LEFT THIS COMPUTER, SO IT’S YOURS NOW.`);
     return;
   }
   lock(false);
@@ -1486,16 +1494,47 @@ $('#delete').addEventListener('click', () => {
     : 'YOUR NAME WAS NEVER NEEDED. WHAT YOU DID IS STILL HERE.';
 });
 
+// erased: the profile, if there's one, then the closing words
 $('#erase').addEventListener('click', () => {
   wipe();
-  const where = SHOW ? 'ON THIS COMPUTER' : `ON YOUR ${DEVICE}`;
-  $('#truth').textContent = !SHOW
-    ? `ONE ${TAP}. THAT’S ALL IT TOOK FOR THIS PAGE TO ${photoCount ? `TAKE ${plural(photoCount, 'PHOTO')} OF YOU AND ` : ''}LOG EVERYTHING YOU DID.`
-    : photoCount
-    ? `THIS PAGE USED THE CAMERA WITHOUT ASKING YOU AND TOOK ${plural(photoCount, 'PHOTO')}. THEY ONLY EXISTED IN THIS PAGE’S MEMORY, ${where}.`
-    : `THIS PAGE RECORDED WHAT YOU DID${SHOW ? ' WITHOUT ASKING YOU' : ''}. IT TOOK NO PHOTOS. THE RECORD ONLY EXISTED IN THIS PAGE’S MEMORY, ${where}.`;
-  show('end');
+  card ? showCard() : closing();
 });
+$('#finish').addEventListener('click', closing);
+
+// The very end: typed out like the opening, then the way out.
+async function closing() {
+  const time = howLong(watchedFor), n = plural(photoCount, 'PHOTO');
+  // short lines on a computer; '+' marks a line that, on a narrow phone, runs on from the
+  // one before as one sentence, so the screen's own wrapping never strands a word or two
+  const parts = [
+    'THANK YOU FOR YOUR COOPERATION.', '',
+    ...(photoCount ? [`IN ${time}, THIS PAGE TOOK ${n}`, ...(SHOW ? ['+OF YOU WITHOUT ASKING,', '+AND LOGGED EVERYTHING YOU DID.'] : ['+OF YOU AND LOGGED EVERYTHING YOU DID.'])]
+                   : [`IN ${time}, THIS PAGE LOGGED`, `+EVERYTHING YOU DID${SHOW ? ' WITHOUT ASKING' : ''}.`]),
+    ...(SHOW ? [] : [`ALL IT TOOK WAS ONE ${TAP}.`]), '',
+    'THAT’S NOTHING COMPARED TO WHAT', '+COMPANIES AND AGENCIES HAVE ON YOU:',
+    '+YEARS OF YOUR LOCATION, YOUR CONTACTS,', '+YOUR FACE, YOUR VOICE, YOUR SLEEP.', '',
+    'THIS COPY IS GONE NOW.', 'THEIRS ISN’T.',
+  ];
+  const lines = [];
+  for (const l of parts) {
+    if (l.startsWith('+') && NARROW.matches) lines[lines.length - 1] += ' ' + l.slice(1);
+    else lines.push(l.replace(/^\+/, ''));
+  }
+  dropCard(); $('#mailto').value = '';
+  $('#closing').replaceChildren(); $('#leave').hidden = true;
+  $('#closingfull').textContent = lines.filter(Boolean).join(' ');
+  show('end');
+  const here = () => phase === 'end';
+  let gap = false;
+  for (const line of lines) {
+    if (!line) { gap = true; await wait(500); continue; }
+    if (!(await typeLine($('#closing'), line, gap, here))) return;
+    gap = false;
+    await wait(650);
+  }
+  await wait(600);
+  if (here()) $('#leave').hidden = false;
+}
 
 function restart(wait) {
   wipe();
@@ -1503,8 +1542,6 @@ function restart(wait) {
   if (wait) sessionStorage.setItem('wait', '1');   // camera stays off until someone touches the computer
   location.reload();
 }
-// before the reset: the postcard, if there's one to show
-$('#next').addEventListener('click', () => (card ? showCard() : restart(true)));
 // at the show the camera waits for the next person; on the website they're starting over themselves
 $('#done').addEventListener('click', () => restart(SHOW));
 

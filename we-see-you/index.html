@@ -18,7 +18,7 @@
     <div class="answers" id="askanswers"><button>YES</button><button>NO</button></div>
     <p id="askreply" role="status"></p>
     <button id="camon" class="big" hidden>TURN ON MY CAMERA</button>
-    <div id="tell" aria-hidden="true"></div>
+    <div id="tell" class="typed" aria-hidden="true"></div>
   </section>
   <header class="cover" id="home">
     <div class="intro">
@@ -102,8 +102,10 @@
     </div>
   </section>
   <section id="shots-wrap"><h2 id="shotshead">YOU WERE NOT ASKED</h2><p class="sub" id="shotssub" hidden></p><div id="shots"></div></section>
-  <section><h2>WHAT THE MODEL DECIDED</h2><p class="sub">THIS IS THE PROFILE A PREDICTIVE MODEL BUILT FROM YOUR FACE, YOUR MOVEMENTS AND YOUR ANSWERS. COMPANIES AND AGENCIES THAT TRACK YOU BUILD THE SAME KIND OF PROFILE, STORE IT AND ACT ON IT, WHETHER OR NOT IT’S ACCURATE.</p><ol id="claims"></ol></section>
-  <section><h2>EVERYTHING YOU DID</h2><p class="sub">EVERY MOVE, ANSWER AND PAUSE, LOGGED TO THE TENTH OF A SECOND FROM THE MOMENT THE CAMERA CAME ON.</p><ol id="log"></ol></section>
+  <section class="record">
+   <div class="decided"><h2><span>WHAT THE</span><span>MODEL DECIDED</span></h2><p class="sub">THIS IS THE PROFILE A PREDICTIVE MODEL BUILT FROM YOUR FACE, YOUR MOVEMENTS AND YOUR ANSWERS. COMPANIES AND AGENCIES THAT TRACK YOU BUILD THE SAME KIND OF PROFILE, STORE IT AND ACT ON IT, WHETHER OR NOT IT’S ACCURATE.</p><ol id="claims"></ol></div>
+   <div class="did"><h2><span>EVERYTHING</span><span>YOU DID</span></h2><p class="sub">EVERY MOVE, ANSWER AND PAUSE, LOGGED TO THE TENTH OF A SECOND FROM THE MOMENT THE CAMERA CAME ON.</p><ol id="log"></ol></div>
+  </section>
   <footer class="turn"><button id="delete" class="big">DELETE MY FILE</button></footer>
 </main>
 
@@ -119,13 +121,12 @@
 </main>
 
 <main id="end" hidden>
-  <h2 tabindex="-1"><span>NOW IT’S</span><span>GONE.</span></h2>
-  <div class="after">
-    <p id="truth"></p>
-    <p id="everyday" hidden></p>
-    <p id="saved">NOTHING WAS SAVED OR SENT ANYWHERE. THE CAMERA IS OFF.</p>
-    <p id="permission">NO ONE ASKED FOR YOUR PERMISSION. THAT WAS THE POINT.</p>
-    <button id="next" class="big">NEXT PERSON</button>
+  <h2 tabindex="-1" class="vh">NOW IT’S GONE.</h2>
+  <p class="vh" id="closingfull"></p>
+  <div id="closing" class="typed" aria-hidden="true"></div>
+  <div class="pair" id="leave" hidden>
+    <button id="done" class="big" type="button">NEXT PERSON</button>
+    <a id="back" class="big" href="../centralsurveillance" hidden>BACK TO THE PROJECT</a>
   </div>
 </main>
 
@@ -164,7 +165,7 @@
     </div>
     <p class="label" id="formatname" hidden>FORMAT</p>
     <div class="answers pick" id="format" role="group" aria-labelledby="formatname" hidden>
-      <button type="button" data-pick="jpg" aria-pressed="true">IMAGE (JPEG)</button>
+      <button type="button" data-pick="jpg" aria-pressed="true">IMAGE [JPEG]</button>
       <button type="button" data-pick="pdf" aria-pressed="false">PRINTABLE PDF, 2-SIDED</button>
     </div>
     <p id="mailwhy">TYPE YOUR EMAIL ADDRESS AND IT’S SENT TO YOU. OR DON’T, AND IT’S ERASED WITH EVERYTHING ELSE.</p>
@@ -174,9 +175,8 @@
       <button id="send" class="big" type="submit">SEND IT TO ME</button>
     </div>
     <p id="mailsay" role="status"></p>
-    <div class="pair" id="leave">
-      <button id="done" class="big" type="button">NEXT PERSON</button>
-      <a id="back" class="big" href="../centralsurveillance" hidden>BACK TO THE PROJECT</a>
+    <div class="pair" id="onward">
+      <button id="finish" class="big" type="button">CONTINUE</button>
     </div>
   </form>
 </main>
