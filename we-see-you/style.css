@@ -20,7 +20,7 @@ ol{list-style:none}
 :focus-visible{outline:2px solid var(--ink);outline-offset:6px}
 h2:focus{outline:none}
 #cam{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;left:0;top:0}
-.green{--accent:var(--green)}.red{--accent:var(--red)}.blue,#file,#deid,#end{--accent:var(--blue)}
+.green{--accent:var(--green)}.red{--accent:var(--red)}.blue{--accent:var(--blue)}
 
 /* corner brackets, from the book */
 .frame,.shot>div,.answers button,.big,.dots,#slots i{
@@ -139,8 +139,11 @@ blockquote span+span{padding-left:14%}
 #nosignal{position:absolute;inset:0;display:grid;place-items:center;background:#000;color:#fff;margin:10px;padding:20px;text-align:center}
 .id{grid-column:5/7;padding-left:var(--g)}
 .id h2{font-size:clamp(44px,4.9vw,88px)}
-.id h2 span:nth-child(2){padding-left:.35em}.id h2 span:nth-child(3){padding-left:.1em}
-#facts{margin-top:6vh}#facts dt{font-weight:700}#facts dd{margin-bottom:12px}
+
+#facts{margin-top:6vh}
+#file .sub{max-width:62ch;margin:-3vh 0 6vh}
+#file>section:last-of-type{padding-bottom:4vh}
+#file .turn{padding-top:6vh}#facts dt{font-weight:700}#facts dd{margin-bottom:12px}
 #shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--g)}
 .shot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--g);align-items:start}
 .shot>div{aspect-ratio:4/5;position:relative;width:100%;min-width:0}
@@ -169,14 +172,14 @@ blockquote span+span{padding-left:14%}
 .after p{margin-bottom:22px;max-width:52ch}
 .after .lead{font-size:clamp(24px,2.7vw,42px);line-height:1.05;color:var(--accent)}
 .after .big{margin-top:5vh;padding:32px 36px;font-size:clamp(26px,2.8vw,44px)}
-#end h2{font-size:clamp(60px,12vw,190px)}
-#end h2 span+span{padding-left:22vw}
+#end h2{font-size:clamp(44px,7vw,112px)}
+#end h2 span+span{padding-left:12vw}
 
 /* after the ending, before the reset: the postcard, 4x6 in, emailed only on request */
 #post{min-height:100svh;padding:var(--m);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:auto auto 1fr;gap:2.4vh var(--g);align-items:start;--accent:var(--blue)}
 /* postcard full height on the left; heading and choices on the right */
 #post h2{grid-column:4/7;grid-row:1;font-size:clamp(34px,min(4.4vw,6vh),76px)}
-#post .after .lead{font-size:clamp(22px,min(2.7vw,3.5vh),42px)}
+#post #mailhead{margin-bottom:0}
 #post .after{grid-column:4/7;grid-row:2;padding-left:0}
 #post #mail{grid-row:3}
 #post .say p{margin-bottom:12px}
@@ -206,11 +209,16 @@ blockquote span+span{padding-left:14%}
 #post .after .big{padding:18px 24px;font-size:clamp(20px,2vw,34px)}
 #mailsay{margin-top:12px}
 /* the one button they should press: solid, bold mono */
-#post #send{background-color:var(--ink);color:#fff;font:700 clamp(20px,1.8vw,30px)/1 var(--mono);letter-spacing:.02em;padding:22px 30px}
-#post #send:hover:not(:disabled){background-color:var(--accent);color:#fff}
+#post #send{font:700 clamp(18px,1.6vw,26px)/1 var(--mono);letter-spacing:.02em}
+#mailwhy{margin-top:2.6vh}
+a.big{display:inline-block;color:var(--ink);text-decoration:none;text-align:center;font-family:var(--plot);font-weight:400;line-height:1}
+a.big:hover{--c:var(--accent);color:var(--accent)}
 #post #mailsay{min-height:0;margin:10px 0 0}
 #leave{margin-top:10px}
-#leave .go{font-size:22px}
+/* five colors on one line: a swatch with its name under it */
+#mail #paper{flex-wrap:nowrap;gap:8px}
+#mail #paper button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:7px;padding:10px 4px;font-size:10px;max-width:84px}
+#paper button::before{width:26px;height:26px;margin:0}
 
 #debug{position:fixed;left:12px;bottom:12px;background:#000;color:#fff;padding:12px;font:12px/1.4 var(--mono);z-index:9}
 
@@ -239,6 +247,12 @@ blockquote span+span{padding-left:14%}
   #ask{padding-top:30svh}
 
   /* the file: photos alternate one by one */
+  /* the file: heading, then a big live view, then the numbers under it */
+  #file .mirror{display:flex;flex-direction:column;gap:20px;min-height:0;padding-top:24px}
+  #file .id{display:contents}
+  #file .id h2{order:1}#file .frame{order:2}#facts{order:3;margin-top:0}
+  .frame canvas{max-height:none}
+  #end .after .big{display:block;width:100%;text-align:center}
   #shots .shot .pic{order:0}#shots .shot:nth-child(even) .pic{order:2}
 
   /* postcard: the words, the card, then the choices */
@@ -248,6 +262,5 @@ blockquote span+span{padding-left:14%}
   #post .print{display:block;width:100%;margin-bottom:28px;padding:12px}
   .print canvas{width:100%;height:auto}
   #mail .pair{align-items:stretch}#mail .pair .big{width:100%}
-  #leave .go{align-self:center;margin-top:10px}
 }
 @keyframes rise{from{opacity:0;translate:0 24px}}

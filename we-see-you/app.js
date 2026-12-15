@@ -256,11 +256,12 @@ function drawLive() {
   look();
 
   const vw = video.videoWidth, vh = video.videoHeight, W = live.width, H = live.height;
-  const sw = Math.min(vw, vh * 4 / 3), sh = sw * 3 / 4, sx = (vw - sw) / 2, sy = (vh - sh) / 2;
-  wctx.save(); wctx.translate(640, 0); wctx.scale(-1, 1);
-  wctx.drawImage(video, sx, sy, sw, sh, 0, 0, 640, 480);
+  const ww = work.width, wh = work.height, A = ww / wh;
+  const sw = Math.min(vw, vh * A), sh = sw / A, sx = (vw - sw) / 2, sy = (vh - sh) / 2;
+  wctx.save(); wctx.translate(ww, 0); wctx.scale(-1, 1);
+  wctx.drawImage(video, sx, sy, sw, sh, 0, 0, ww, wh);
   wctx.restore();
-  const img = wctx.getImageData(0, 0, 640, 480), hot = hctx.createImageData(640, 480);
+  const img = wctx.getImageData(0, 0, ww, wh), hot = hctx.createImageData(ww, wh);
   for (let i = 0; i < img.data.length; i += 4) {
     const l = (img.data[i] * 0.3 + img.data[i + 1] * 0.59 + img.data[i + 2] * 0.11) | 0;
     img.data[i] = img.data[i + 1] = img.data[i + 2] = l;
@@ -320,7 +321,12 @@ let homeVisible = true, view = null, metaAt = 0, light = 0, lightAt = 0;
 new IntersectionObserver(([e]) => { homeVisible = e.isIntersecting; }).observe($('#home'));
 // on a phone the live face is taller (3:4) than on a computer (9:10)
 const NARROW = matchMedia('(max-width: 900px)');
-const fitFace = () => { homeface.height = NARROW.matches ? 1200 : 1000; view = null; };
+const fitFace = () => {
+  homeface.height = NARROW.matches ? 1200 : 1000; view = null;
+  // the file page's live view: 3:4 on a phone, 4:3 on a computer
+  [live.width, live.height] = NARROW.matches ? [900, 1200] : [960, 720];
+  [work.width, work.height] = [heat.width, heat.height] = NARROW.matches ? [480, 640] : [640, 480];
+};
 fitFace();
 NARROW.addEventListener('change', fitFace);
 
@@ -1013,14 +1019,14 @@ let card = null, mailedTo = '';
 // what the visitor picks: the words on top (every line is one the piece already says to them),
 // how the photos look, and the paper. The words start on a different line for each person.
 const WORDS = {
-  kept: ['WE KEPT', 'WATCHING.'],           // the file page
-  asked: ['YOU WERE', 'NOT ASKED.'],        // over the photos taken of them
+  watched: ['YOU WERE', 'WATCHED.'],
+  asked: ['YOU WERE', 'NOT ASKED.'],        // the show: the camera was already on
   coop: ['COOPERATION', 'IS APPRECIATED'],  // along the edge of the first page
-  saved: ['NOTHING', 'WAS SAVED.'],         // the ending, now printed on what was kept
+  hide: ['NOTHING', 'TO HIDE?'],            // the first question while scrolling
 };
-if (!SHOW) WORDS.asked = ['YOU LET', 'US IN.'];   // on the website they did allow the camera
+if (!SHOW) WORDS.asked = ['YOU AGREED', 'TO THIS.'];   // on the website they did allow the camera
 const PAPER = { white: ['#fff', '#000'], black: ['#000', '#fff'], green: ['--green', '#fff'], red: ['--red', '#fff'], blue: ['--blue', '#fff'] };
-const chosen = { words: 'kept', shows: 'six', looks: 'negative', paper: 'white' };
+const chosen = { words: 'watched', shows: 'six', looks: 'negative', paper: 'white', format: 'jpg' };
 const cssVar = (v) => (v.startsWith('--') ? getComputedStyle(document.documentElement).getPropertyValue(v).trim() : v);
 function setPick(group, value) {
   chosen[group] = value;
@@ -1148,8 +1154,8 @@ function drawCard() {
   if (!card) return;
   const c = CARD.getContext('2d'), W = CARD.width, H = CARD.height, M = 72;
   const [paperVar, ink] = PAPER[chosen.paper], paper = cssVar(paperVar);
-  // claims stay blue on white and black paper; on colored paper everything is white
-  const blue = ['white', 'black'].includes(chosen.paper) ? (cssVar('--blue') || '#00A3DA') : ink;
+  // one ink: color only comes from the background they choose
+  const blue = ink;
   const mono = (w, px) => `${w} ${px}px Basier, Menlo, monospace`;
   c.fillStyle = paper; c.fillRect(0, 0, W, H);
   c.fillStyle = ink; c.textBaseline = 'alphabetic';
@@ -1165,7 +1171,7 @@ function drawCard() {
   c.textAlign = 'right';
   c.font = mono(700, 20); c.fillText('SUBJECT', W - M, M + 16);
   c.font = mono(500, 20); c.fillText(card.subject, W - M, M + 44);
-  c.font = mono(500, 16); c.fillText('FIRST SEEN, UNIVERSAL TIME', W - M, M + 70);
+  c.font = mono(500, 16); c.fillText('FIRST SEEN,', W - M, M + 70); c.fillText('UNIVERSAL TIME', W - M, M + 92);
   c.textAlign = 'left';
 
   // photos, 3 x 2, in the order they were taken; or one picture with words beside it
@@ -1185,7 +1191,7 @@ function drawCard() {
     if (chosen.shows === 'all') {
       lookTile(c, one, M, top, iw, areaH, chosen.looks);
       label(`${plural(one.n, 'PHOTO')} COMBINED`, M, top + areaH, iw);
-      words = one.n === 1 ? 'THE ONLY PHOTO WE TOOK OF YOU.' : 'EVERY PHOTO WE TOOK OF YOU, LAID OVER EACH OTHER.';
+      words = one.n === 1 ? 'THE ONLY PHOTO TAKEN OF YOU.' : 'EVERY PHOTO TAKEN OF YOU, LAID OVER EACH OTHER.';
       small = `${plural(one.n, 'PHOTO')}, ONE FACE`;
     } else {
       // the shape of their face from the last photo, with the photo removed (as on the DE-IDENTIFIED page)
@@ -1215,7 +1221,7 @@ function drawCard() {
   });
   if (!one && !card.photos.length) {
     c.font = '400 54px Plot, monospace';
-    wrap(c, 'NO PHOTOS. WE STILL KNOW WHAT YOU DID.', M, top + 300, W - 2 * M, 60);
+    wrap(c, 'NO PHOTOS. WHAT YOU DID IS STILL KNOWN.', M, top + 300, W - 2 * M, 60);
   }
   // corner brackets around the photos, from the book
   const gy0 = top - 12, gy1 = top + areaH + 12, k = 34;
@@ -1236,7 +1242,7 @@ function drawCard() {
   // what we decided: the three surest claims
   const X = 520, CW = W - M - X;
   let cy = gy1 + 70;
-  c.font = mono(700, 18); c.fillText('WHAT WE DECIDED', X, cy);
+  c.font = mono(700, 18); c.fillText('WHAT THE MODEL DECIDED', X, cy);
   cy += 50;
   for (const claim of card.claims) {
     c.fillStyle = blue; c.font = '400 40px Plot, monospace';
@@ -1248,17 +1254,114 @@ function drawCard() {
 
   c.fillRect(M, H - M - 52, W - 2 * M, 2);
   c.font = mono(500, 18);
-  c.fillText('WE SEE YOU ARE ENJOYING FREEDOM', M, H - M - 12);
+  c.fillText('CENTRAL SURVEILLANCE: HOW THE U.S. BECAME A SURVEILLANCE STATE', M, H - M - 12);
   c.textAlign = 'right'; c.fillText('LIAMKENGLA.COM', W - M, H - M - 12); c.textAlign = 'left';
-  // a phone's share sheet has to open straight from the tap, so the file is made ahead of time
-  cardFile = null;
-  if (PHONE && !SHOW) {
-    const made = chosen.shows + chosen.looks + chosen.paper + chosen.words;
-    CARD.toBlob((b) => { if (b && card && made === chosen.shows + chosen.looks + chosen.paper + chosen.words) cardFile = new File([b], cardName(), { type: 'image/jpeg' }); }, 'image/jpeg', 0.9);
-  }
+  prepareFile();
 }
-let cardFile = null;
-const cardName = () => ({ six: 'we-kept-watching', all: 'all-of-you-as-one', deid: 'de-identified' })[chosen.shows] + '.jpg';
+
+/* ---------- the profile as a file: a JPEG, or a 2-sided 8.5 x 11 PDF to print and trim ---------- */
+
+const choiceKey = () => [chosen.words, chosen.shows, chosen.looks, chosen.paper, chosen.format].join();
+const cardName = () => 'user-profile-' + ({ six: 'six-photos', all: 'all-as-one', deid: 'de-identified' })[chosen.shows] + (chosen.format === 'pdf' ? '-print.pdf' : '.jpg');
+const toJpeg = (cv, q = 0.9) => new Promise((done) => cv.toBlob(done, 'image/jpeg', q));
+
+// Letter paper at 300 dpi, the 4 x 6 card centered with 0.25 in of bleed and crop marks.
+// Centered on both sides, so printing 2-sided (flip on long edge) lines the back up with the front.
+const DPI = 300, SHEET = [8.5 * DPI, 11 * DPI], BLEED = 0.25 * DPI;
+const back = new Image();
+let backReady = false;
+back.onload = () => { backReady = true; };
+back.src = 'img/card-back.jpg';   // Liam's back design: 4.5 x 6.5 in with bleed (1350 x 1950 px), or 4 x 6 in (1200 x 1800)
+
+function sheet(side) {
+  const cv = document.createElement('canvas');
+  [cv.width, cv.height] = SHEET;
+  const c = cv.getContext('2d'), [SW, SH] = SHEET, TW = CARD.width, TH = CARD.height;
+  const x = (SW - TW) / 2, y = (SH - TH) / 2;
+  const [paperVar, ink] = PAPER[chosen.paper], paper = cssVar(paperVar);
+  c.fillStyle = '#fff'; c.fillRect(0, 0, SW, SH);
+  if (side === 'front') {
+    c.fillStyle = paper; c.fillRect(x - BLEED, y - BLEED, TW + 2 * BLEED, TH + 2 * BLEED);   // the background runs into the bleed
+    c.drawImage(CARD, x, y);
+  } else if (backReady) {
+    // with bleed if the file has it, otherwise its edge color carries into the bleed
+    const withBleed = Math.abs(back.naturalWidth / back.naturalHeight - 4.5 / 6.5) < 0.01;
+    c.drawImage(back, x - BLEED, y - BLEED, TW + 2 * BLEED, TH + 2 * BLEED);
+    if (!withBleed) c.drawImage(back, x, y, TW, TH);   // a 4 x 6 file sits exactly on the trim
+  } else {
+    // stand-in until the back design is added
+    c.fillStyle = paper; c.fillRect(x - BLEED, y - BLEED, TW + 2 * BLEED, TH + 2 * BLEED);
+    c.fillStyle = ink; c.font = '400 76px Plot, "Basier Square Mono", monospace';
+    ['CENTRAL', 'SURVEILLANCE'].forEach((l, i) => c.fillText(l, x + 72, y + 160 + i * 76));
+    c.font = '500 22px Basier, Menlo, monospace';
+    c.fillText('HOW THE U.S. BECAME A SURVEILLANCE STATE', x + 72, y + 290);
+    c.fillText('LIAMKENGLA.COM', x + 72, y + TH - 84);
+  }
+  // crop marks at the trim, starting just outside the bleed
+  c.strokeStyle = '#000'; c.lineWidth = 2; c.beginPath();
+  const gap = BLEED + 12, len = 70;
+  for (const [cx, cy, dx, dy] of [[x, y, -1, -1], [x + TW, y, 1, -1], [x, y + TH, -1, 1], [x + TW, y + TH, 1, 1]]) {
+    c.moveTo(cx + dx * gap, cy); c.lineTo(cx + dx * (gap + len), cy);
+    c.moveTo(cx, cy + dy * gap); c.lineTo(cx, cy + dy * (gap + len));
+  }
+  c.stroke();
+  if (side === 'front') {
+    // all of this is on the paper that gets trimmed away
+    c.fillStyle = '#000'; c.textAlign = 'center'; c.font = '500 34px Basier, Menlo, monospace';
+    c.fillText('PRINT AT ACTUAL SIZE (100%) ON 8.5 × 11 IN, BOTH SIDES, FLIP ON LONG EDGE.', SW / 2, 330);
+    c.fillText('THEN TRIM ALONG THE CROP MARKS TO CUT AWAY THE BLEED.', SW / 2, 380);
+    c.font = '700 34px Basier, Menlo, monospace';
+    c.fillText('THANK YOU FOR YOUR PARTICIPATION :)', SW / 2, SH - 380);
+    c.font = '500 34px Basier, Menlo, monospace';
+    c.fillText('LIAMKENGLA.COM', SW / 2, SH - 330);
+    c.textAlign = 'left';
+  }
+  return cv;
+}
+
+// A small PDF made by hand: one full-page JPEG per side.
+function pdfOf(jpegs, w, h, pw, ph) {
+  const enc = new TextEncoder(), parts = [], at = [];
+  let len = 0;
+  const put = (x) => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const obj = (n, fill) => { at[n] = len; put(`${n} 0 obj\n`); fill(); put('\nendobj\n'); };
+  put('%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n');
+  obj(1, () => put('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2, () => put(`<< /Type /Pages /Kids [${jpegs.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}] /Count ${jpegs.length} >>`));
+  jpegs.forEach((j, i) => {
+    const p = 3 + i * 3, draw = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
+    obj(p, () => put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 ${p + 2} 0 R >> >> /Contents ${p + 1} 0 R >>`));
+    obj(p + 1, () => put(`<< /Length ${draw.length} >>\nstream\n${draw}\nendstream`));
+    obj(p + 2, () => { put(`<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${j.length} >>\nstream\n`); put(j); put('\nendstream'); });
+  });
+  const xref = len, size = 3 + jpegs.length * 3;
+  put(`xref\n0 ${size}\n0000000000 65535 f \n` + at.slice(1).map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join(''));
+  put(`trailer\n<< /Size ${size} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+
+async function makeFile() {
+  if (chosen.format !== 'pdf') return new File([await toJpeg(CARD)], cardName(), { type: 'image/jpeg' });
+  const pages = [];
+  for (const side of ['front', 'back']) {
+    const cv = sheet(side);
+    pages.push(new Uint8Array(await (await toJpeg(cv, 0.88)).arrayBuffer()));
+    cv.width = cv.height = 0;
+  }
+  return new File([pdfOf(pages, SHEET[0], SHEET[1], 612, 792)], cardName(), { type: 'application/pdf' });
+}
+
+// a phone's share sheet has to open straight from the tap, so the file is made ahead of time
+let cardFile = null, cardFileKey = '', prepTimer = 0;
+function prepareFile() {
+  cardFile = null;
+  clearTimeout(prepTimer);
+  if (SHOW || !card) return;
+  prepTimer = setTimeout(async () => {
+    const key = choiceKey(), f = await makeFile();
+    if (card && key === choiceKey()) { cardFile = f; cardFileKey = key; }
+  }, 350);
+}
 
 // "02:31.4" as words: "2 MINUTES"
 function howLong(t) {
@@ -1268,7 +1371,7 @@ function howLong(t) {
 
 async function showCard() {
   show('post');
-  $('#mailhead').textContent = `YOU GAVE THIS AWAY IN ${howLong(card.watched)}. THE COMPANIES YOU USE HAVE YEARS OF IT.`;
+  $('#mailhead').textContent = `YOU GAVE ALL OF THIS AWAY IN ${howLong(card.watched)}. THE COMPANIES YOU USE HAVE YEARS OF IT.`;
   await Promise.all(['400 132px Plot', '500 20px Basier', '700 20px Basier'].map((f) => document.fonts.load(f).catch(() => {})));
   drawCard();
 }
@@ -1276,20 +1379,27 @@ async function showCard() {
 document.querySelectorAll('#mail .pick button').forEach((b) => b.addEventListener('click', () => {
   setPick(b.parentElement.id, b.dataset.pick);
   showLooks();
-  drawCard();
+  if (b.parentElement.id === 'format') { $('#send').textContent = sendLabel(); prepareFile(); } else drawCard();
 }));
 
 // Emailing needs the little server on Liam's computer (serve.py). Anywhere else, such as
 // the website, there is no sender yet, so the postcard is saved to their computer instead.
 const CAN_MAIL = SHOW;
+function sendLabel() { return `${PHONE ? 'SAVE' : 'DOWNLOAD'} YOUR PROFILE${chosen.format === 'pdf' ? ' (PDF)' : ''}`; }
 if (!SHOW) {
   // the website: one visitor, alone, who allowed the camera themselves
   $('#mailwhy').textContent = 'TAKE IT WITH YOU. OR DON’T, AND IT’S ERASED WITH EVERYTHING ELSE.';
   $('#mailtoname').hidden = $('#mailto').hidden = true;
-  $('#send').textContent = PHONE ? 'SAVE IT' : 'DOWNLOAD IT';
-  $('#shotshead').textContent = 'YOU LET US IN.';
-  $('#askedpick').textContent = 'YOU LET US IN.';
-  $('#permission').textContent = `YOU GAVE US PERMISSION WITH ONE ${TAP}. THAT WAS THE POINT.`;
+  $('#send').textContent = sendLabel();
+  $('#formatname').hidden = $('#format').hidden = false;
+  $('#shotshead').textContent = 'YOU AGREED TO THIS.';
+  $('#shotssub').hidden = false;
+  $('#shotssub').textContent = 'EVERY “ALLOW.” EVERY “I AGREE.” EVERY TERMS AND CONDITIONS YOU SCROLLED PAST WITHOUT READING. THIS IS WHAT YOU HANDED OVER.';
+  $('#askedpick').textContent = 'YOU AGREED TO THIS.';
+  $('#truth').classList.add('lead');
+  $('#everyday').hidden = false; $('#saved').hidden = true;
+  $('#everyday').textContent = `EVERY DAY, ONE ${TAP} GIVES APPS AND SERVICES FULL ACCESS TO YOUR CAMERA AND PHOTOS, YOUR LOCATION, YOUR CONTACTS, YOUR MICROPHONE, YOUR FACE AND FINGERPRINTS, YOUR HEART RATE, YOUR SLEEP.`;
+  $('#permission').textContent = `IT’S STORED, SHARED AND SOLD, AND IT ISN’T ERASED WHEN YOU LEAVE. THAT’S THE POINT. JUST ONE ${TAP}.`;
   $('#next').textContent = 'ONE MORE THING';
   $('#done').textContent = 'START OVER';
   $('#back').hidden = false;
@@ -1299,19 +1409,20 @@ $('#mail').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!CAN_MAIL) {
     const done = () => { $('#mailsay').textContent = `SAVED. THAT COPY IS ON YOUR ${DEVICE} NOW, SO IT’S YOURS. THANK YOU FOR YOUR COOPERATION.`; };
-    // phones: the share sheet, so it can go to Photos
-    if (cardFile && navigator.canShare?.({ files: [cardFile] })) {
-      navigator.share({ files: [cardFile] }).then(done, () => {});
+    // phones: the share sheet, so it can go to Photos or Files
+    const ready = cardFile && cardFileKey === choiceKey() ? cardFile : null;
+    if (PHONE && ready && navigator.canShare?.({ files: [ready] })) {
+      navigator.share({ files: [ready] }).then(done, () => {});
       return;
     }
-    CARD.toBlob((blob) => {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = cardName();
-      document.body.append(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      done();
-    }, 'image/jpeg', 0.9);
+    $('#mailsay').textContent = 'MAKING YOUR FILE…';
+    const file = ready || await makeFile();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(file);
+    a.download = file.name;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    done();
     return;
   }
   const to = $('#mailto').value.trim(), say = (t) => { $('#mailsay').textContent = t; };
@@ -1377,8 +1488,8 @@ $('#delete').addEventListener('click', () => {
 $('#erase').addEventListener('click', () => {
   wipe();
   const where = SHOW ? 'ON THIS COMPUTER' : `ON YOUR ${DEVICE}`;
-  $('#truth').textContent = !SHOW && photoCount
-    ? `YOU LET THIS PAGE USE YOUR CAMERA, AND IT TOOK ${plural(photoCount, 'PHOTO')}. THEY ONLY EXISTED IN THIS PAGE’S MEMORY, ${where}.`
+  $('#truth').textContent = !SHOW
+    ? `ONE ${TAP}. THAT’S ALL IT TOOK FOR THIS PAGE TO ${photoCount ? `TAKE ${plural(photoCount, 'PHOTO')} OF YOU AND ` : ''}LOG EVERYTHING YOU DID.`
     : photoCount
     ? `THIS PAGE USED THE CAMERA WITHOUT ASKING YOU AND TOOK ${plural(photoCount, 'PHOTO')}. THEY ONLY EXISTED IN THIS PAGE’S MEMORY, ${where}.`
     : `THIS PAGE RECORDED WHAT YOU DID${SHOW ? ' WITHOUT ASKING YOU' : ''}. IT TOOK NO PHOTOS. THE RECORD ONLY EXISTED IN THIS PAGE’S MEMORY, ${where}.`;

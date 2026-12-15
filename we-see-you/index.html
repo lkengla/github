@@ -101,9 +101,9 @@
       <dl id="facts"></dl>
     </div>
   </section>
-  <section id="shots-wrap"><h2 id="shotshead">YOU WERE NOT ASKED</h2><div id="shots"></div></section>
-  <section><h2>WHAT WE DECIDED</h2><ol id="claims"></ol></section>
-  <section><h2>EVERYTHING YOU DID</h2><ol id="log"></ol></section>
+  <section id="shots-wrap"><h2 id="shotshead">YOU WERE NOT ASKED</h2><p class="sub" id="shotssub" hidden></p><div id="shots"></div></section>
+  <section><h2>WHAT THE MODEL DECIDED</h2><p class="sub">THIS IS THE PROFILE A PREDICTIVE MODEL BUILT FROM YOUR FACE, YOUR MOVEMENTS AND YOUR ANSWERS. COMPANIES AND AGENCIES THAT TRACK YOU BUILD THE SAME KIND OF PROFILE, STORE IT AND ACT ON IT, WHETHER OR NOT IT’S ACCURATE.</p><ol id="claims"></ol></section>
+  <section><h2>EVERYTHING YOU DID</h2><p class="sub">EVERY MOVE, ANSWER AND PAUSE, LOGGED TO THE TENTH OF A SECOND FROM THE MOMENT THE CAMERA CAME ON.</p><ol id="log"></ol></section>
   <footer class="turn"><button id="delete" class="big">DELETE MY FILE</button></footer>
 </main>
 
@@ -122,42 +122,39 @@
   <h2 tabindex="-1"><span>NOW IT’S</span><span>GONE.</span></h2>
   <div class="after">
     <p id="truth"></p>
-    <p>THE CONFIDENCE SCORES WERE MADE UP. SO WERE THE CONCLUSIONS. ONLY THE WATCHING WAS REAL.</p>
-    <p>NOTHING WAS SAVED OR SENT ANYWHERE. THE CAMERA IS OFF.</p>
+    <p id="everyday" hidden></p>
+    <p id="saved">NOTHING WAS SAVED OR SENT ANYWHERE. THE CAMERA IS OFF.</p>
     <p id="permission">NO ONE ASKED FOR YOUR PERMISSION. THAT WAS THE POINT.</p>
     <button id="next" class="big">NEXT PERSON</button>
   </div>
 </main>
 
 <main id="post" hidden>
-  <h2 tabindex="-1"><span>WE KEPT</span><span>ONE THING.</span></h2>
-  <div class="after say">
-    <p class="lead" id="mailhead">A POSTCARD OF YOU. WANT IT?</p>
-    <p id="mailwhy">GIVE US YOUR EMAIL ADDRESS AND WE’LL SEND IT TO YOU. OR DON’T, AND IT’S ERASED WITH EVERYTHING ELSE.</p>
-  </div>
-  <div class="print"><canvas id="card" width="1200" height="1800" role="img" aria-label="A 4 by 6 inch postcard made from your photos and your file"></canvas></div>
+  <h2 tabindex="-1"><span>ONE THING</span><span>WAS KEPT.</span></h2>
+  <div class="after say"><p id="mailhead"></p></div>
+  <div class="print"><canvas id="card" width="1200" height="1800" role="img" aria-label="Your user profile: a 4 by 6 inch card made from your photos and your file"></canvas></div>
   <form id="mail" class="after" novalidate>
-    <p class="label" id="wordsname">WORDS</p>
+    <p class="label" id="wordsname">HEADLINE</p>
     <div class="answers pick" id="words" role="group" aria-labelledby="wordsname">
-      <button type="button" data-pick="kept" aria-pressed="true">WE KEPT WATCHING.</button>
+      <button type="button" data-pick="watched" aria-pressed="true">YOU WERE WATCHED.</button>
       <button type="button" data-pick="asked" aria-pressed="false" id="askedpick">YOU WERE NOT ASKED.</button>
       <button type="button" data-pick="coop" aria-pressed="false">COOPERATION IS APPRECIATED</button>
-      <button type="button" data-pick="saved" aria-pressed="false">NOTHING WAS SAVED.</button>
+      <button type="button" data-pick="hide" aria-pressed="false">NOTHING TO HIDE?</button>
     </div>
-    <p class="label" id="showname">SHOW</p>
+    <p class="label" id="showname">MAIN IMAGE</p>
     <div class="answers pick" id="shows" role="group" aria-labelledby="showname">
       <button type="button" data-pick="six" aria-pressed="true">SIX PHOTOS</button>
       <button type="button" data-pick="all" aria-pressed="false">ALL OF THEM, AS ONE</button>
       <button type="button" data-pick="deid" aria-pressed="false">DE-IDENTIFIED</button>
     </div>
-    <p class="label" id="lookname">PHOTOS</p>
+    <p class="label" id="lookname">FILTER</p>
     <div class="answers pick" id="looks" role="group" aria-labelledby="lookname">
       <button type="button" data-pick="negative" aria-pressed="true">NEGATIVE</button>
       <button type="button" data-pick="bw" aria-pressed="false">BLACK AND WHITE</button>
       <button type="button" data-pick="thermal" aria-pressed="false">THERMAL</button>
       <button type="button" data-pick="face" aria-pressed="false">THERMAL FACE</button>
     </div>
-    <p class="label" id="papername">PAPER</p>
+    <p class="label" id="papername">BACKGROUND</p>
     <div class="answers pick" id="paper" role="group" aria-labelledby="papername">
       <button type="button" data-pick="white" aria-pressed="true" style="--sw:#fff">WHITE</button>
       <button type="button" data-pick="black" aria-pressed="false" style="--sw:#000">BLACK</button>
@@ -165,6 +162,12 @@
       <button type="button" data-pick="red" aria-pressed="false" style="--sw:var(--red)">RED</button>
       <button type="button" data-pick="blue" aria-pressed="false" style="--sw:var(--blue)">BLUE</button>
     </div>
+    <p class="label" id="formatname" hidden>FORMAT</p>
+    <div class="answers pick" id="format" role="group" aria-labelledby="formatname" hidden>
+      <button type="button" data-pick="jpg" aria-pressed="true">IMAGE (JPEG)</button>
+      <button type="button" data-pick="pdf" aria-pressed="false">PRINTABLE PDF, 2-SIDED</button>
+    </div>
+    <p id="mailwhy">TYPE YOUR EMAIL ADDRESS AND IT’S SENT TO YOU. OR DON’T, AND IT’S ERASED WITH EVERYTHING ELSE.</p>
     <label for="mailto" id="mailtoname">EMAIL ADDRESS</label>
     <input id="mailto" type="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="YOU@EXAMPLE.COM" required>
     <div class="pair" id="mailbuttons">
@@ -173,7 +176,7 @@
     <p id="mailsay" role="status"></p>
     <div class="pair" id="leave">
       <button id="done" class="big" type="button">NEXT PERSON</button>
-      <a id="back" class="go" href="../centralsurveillance" hidden>BACK TO THE PROJECT</a>
+      <a id="back" class="big" href="../centralsurveillance" hidden>BACK TO THE PROJECT</a>
     </div>
   </form>
 </main>
